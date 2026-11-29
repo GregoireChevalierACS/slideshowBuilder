@@ -75,6 +75,11 @@ export { Prospect, type ProspectInvalide } from './diagnostic/Prospect.js';
 export { construireDeck } from './deck/construireDeck.js';
 export type * from './deck/Diapositive.js';
 export type { Chantier } from './deck/ordonnerLesChantiers.js';
+export type {
+  OptionRemboursee,
+  Remboursement,
+  RentabiliteDUneOption,
+} from './solution/calculerLaRentabilite.js';
 export { chiffrerLesOptions, type CoutDUneOption } from './solution/chiffrerLesOptions.js';
 export {
   CARACTERES_PAR_NOM,

@@ -40,6 +40,70 @@ const COUT_DEPUIS_SALAIRE_PAR_DEFAUT: SaisieDeCoutHoraire = {
   coefficientDeCharges: 145,
 };
 
+const memeNom = (a: string, b: string) => a.toLocaleLowerCase('fr') === b.toLocaleLowerCase('fr');
+
+const DECALAGES: Readonly<Record<string, (actuel: number, dernier: number) => number>> = {
+  ArrowRight: (actuel, dernier) => Math.min(actuel + 1, dernier),
+  ArrowLeft: (actuel) => Math.max(actuel - 1, 0),
+  Home: () => 0,
+  End: (_, dernier) => dernier,
+};
+
+/**
+ * Les outils déjà cités, à reprendre d'un clic avec leur catégorie et leur accès. Une barre d'outils
+ * (motif ARIA) : un seul arrêt de tabulation, les flèches passent d'un outil à l'autre.
+ */
+const OutilsDejaCites = ({
+  titre,
+  outils,
+  choisi,
+  choisir,
+}: {
+  readonly titre: string;
+  readonly outils: readonly SaisieDOutil[];
+  readonly choisi: string;
+  readonly choisir: (outil: SaisieDOutil) => void;
+}) => {
+  const [actif, setActif] = useState(0);
+  const courant = Math.min(actif, outils.length - 1);
+  return (
+    <div
+      className="outils-cites"
+      role="toolbar"
+      aria-label={`Reprendre un outil déjà cité (${titre.toLocaleLowerCase('fr')})`}
+      onKeyDown={(evenement) => {
+        const decaler = DECALAGES[evenement.key];
+        if (decaler === undefined) return;
+        evenement.preventDefault();
+        const suivant = decaler(courant, outils.length - 1);
+        setActif(suivant);
+        evenement.currentTarget.querySelectorAll<HTMLButtonElement>('.puce').item(suivant).focus();
+      }}
+    >
+      <span className="outils-cites-libelle" aria-hidden="true">
+        Déjà cités
+      </span>
+      {outils.map((outil, i) => (
+        <button
+          key={outil.nom}
+          type="button"
+          className="puce"
+          tabIndex={i === courant ? 0 : -1}
+          aria-pressed={memeNom(outil.nom, choisi)}
+          onFocus={() => {
+            setActif(i);
+          }}
+          onClick={() => {
+            choisir(outil);
+          }}
+        >
+          {outil.nom}
+        </button>
+      ))}
+    </div>
+  );
+};
+
 const ChampsDOutil = ({
   titre,
   outil,
@@ -58,15 +122,15 @@ const ChampsDOutil = ({
       libelle={titre}
       valeur={outil.nom}
       erreur={erreur}
-      suggestions={cites.map((c) => c.nom)}
       modifier={(nom) => {
         // Un outil déjà cité reprend sa catégorie et son accès : on ne les saisit qu'une fois.
-        const connu = cites.find(
-          (c) => c.nom.toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr'),
-        );
+        const connu = cites.find((c) => memeNom(c.nom, nom));
         modifier(connu === undefined ? { ...outil, nom } : { ...connu, nom });
       }}
     />
+    {cites.length > 0 && (
+      <OutilsDejaCites titre={titre} outils={cites} choisi={outil.nom} choisir={modifier} />
+    )}
     <ChampDeChoix
       libelle={`Catégorie (${titre.toLocaleLowerCase('fr')})`}
       valeur={outil.categorie}
@@ -207,7 +271,6 @@ export const FormulaireDuProcessus = ({
   const profil = (changement: Partial<SaisieDeProcessus['profil']>) => {
     changer({ ...processus, profil: { ...processus.profil, ...changement } });
   };
-  const cites = outilsCites(saisie);
   const suggestion = suggererLesTaux(processus.profil);
   const { coutHoraire } = processus;
 
@@ -225,7 +288,7 @@ export const FormulaireDuProcessus = ({
 
   return (
     <form className="formulaire-du-processus" aria-label={`Processus : ${processus.nom}`}>
-      <Section titre="① Quoi">
+      <Section titre="Quoi" indication="Le processus à automatiser, ou un modèle pour démarrer.">
         <label className="champ">
           Partir d’un modèle
           <select
@@ -257,7 +320,7 @@ export const FormulaireDuProcessus = ({
         />
       </Section>
 
-      <Section titre="② Combien">
+      <Section titre="Combien" indication="Durée, fréquence et nombre de personnes concernées.">
         <ChampNumerique
           libelle="Durée d’une exécution"
           unite="min"
@@ -301,12 +364,15 @@ export const FormulaireDuProcessus = ({
         </label>
       </Section>
 
-      <Section titre="③ Avec quoi">
+      <Section
+        titre="Avec quoi"
+        indication="L’outil d’où partent les données, et celui où elles arrivent."
+      >
         <ChampsDOutil
           titre="Outil source"
           outil={processus.profil.source}
           erreur={champ('profil.source')}
-          cites={cites}
+          cites={outilsCites(saisie, { position, extremite: 'source' })}
           modifier={(source) => {
             profil({ source });
           }}
@@ -315,14 +381,17 @@ export const FormulaireDuProcessus = ({
           titre="Outil cible"
           outil={processus.profil.cible}
           erreur={champ('profil.cible')}
-          cites={cites}
+          cites={outilsCites(saisie, { position, extremite: 'cible' })}
           modifier={(cible) => {
             profil({ cible });
           }}
         />
       </Section>
 
-      <Section titre="④ Comment">
+      <Section
+        titre="Comment"
+        indication="Ce qui rend la tâche plus ou moins simple à automatiser."
+      >
         <ChampDeChoix
           libelle="Nature de la tâche"
           valeur={processus.profil.nature}
@@ -349,7 +418,10 @@ export const FormulaireDuProcessus = ({
         />
       </Section>
 
-      <Section titre="⑤ Coût">
+      <Section
+        titre="Coût"
+        indication="Le prix d’une heure de travail, saisi ou déduit du salaire."
+      >
         <ChampDeChoix
           libelle="Coût horaire"
           valeur={coutHoraire.kind}
@@ -409,7 +481,10 @@ export const FormulaireDuProcessus = ({
         )}
       </Section>
 
-      <Section titre="⑥ Taux d’automatisation">
+      <Section
+        titre="Taux d’automatisation"
+        indication="La part du temps gagnée : une estimation prudente et une optimiste."
+      >
         <ChampNumerique
           libelle="Taux bas (prudent)"
           unite="%"
@@ -436,6 +511,7 @@ export const FormulaireDuProcessus = ({
               processus.tauxHaut !== suggestion.value.tauxHaut) && (
               <button
                 type="button"
+                className="petit"
                 onClick={() => {
                   modifier({
                     ...processus,
@@ -455,12 +531,13 @@ export const FormulaireDuProcessus = ({
 
       <div className="actions-du-processus">
         {suppressionDemandee ? (
-          <button type="button" onClick={supprimer}>
+          <button type="button" className="danger confirmer" onClick={supprimer}>
             Confirmer la suppression
           </button>
         ) : (
           <button
             type="button"
+            className="danger"
             onClick={() => {
               setSuppressionDemandee(true);
             }}

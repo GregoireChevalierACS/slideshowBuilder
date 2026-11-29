@@ -9,7 +9,9 @@ const chantier = (
   niveau: NiveauDAutomatisation,
   valeurHaute: number,
 ): ChantierAOrdonner => ({
+  numero: 1,
   nom,
+  abandonne: false,
   niveau,
   valeurGagneeParAn: { bas: unMontant(0), haut: unMontant(valeurHaute) },
 });

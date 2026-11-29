@@ -18,6 +18,26 @@ export const enHeures = (secondes: number): string => {
   return `${nombre(heures < 10 ? 1 : 0).format(heures)} h`;
 };
 
+/** Avec le séparateur de milliers : « 1 607 », jamais « 1607 ». */
+export const enEntier = (valeur: number): string => nombre(0).format(valeur);
+
+/** Une décimale au plus : « 1,5 », « 20 ». */
+export const enDecimal = (valeur: number): string => nombre(1).format(valeur);
+
+/** La durée d'une exécution : « 45 s », « 4 min », « 4 min 30 s », « 2 h », « 1 h 30 ». */
+export const enDureeCourte = (secondes: number): string => {
+  const heures = Math.floor(secondes / SECONDES_PAR_HEURE);
+  const minutes = Math.floor((secondes % SECONDES_PAR_HEURE) / 60);
+  const reste = secondes % 60;
+  if (heures > 0)
+    return minutes === 0
+      ? `${String(heures)} h`
+      : `${String(heures)} h ${String(minutes).padStart(2, '0')}`;
+  if (minutes > 0)
+    return reste === 0 ? `${String(minutes)} min` : `${String(minutes)} min ${String(reste)} s`;
+  return `${String(reste)} s`;
+};
+
 /** À l'euro près : des centimes n'ajoutent rien à une estimation présentée à un dirigeant. */
 export const enEuros = (centimes: number): string => euros.format(centimes / 100);
 

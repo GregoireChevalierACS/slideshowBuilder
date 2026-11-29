@@ -115,31 +115,23 @@ describe('ChampNumerique', () => {
 });
 
 describe('ChampTexte', () => {
-  it('propose des suggestions et signale son erreur', async () => {
+  it('transmet la frappe et signale son erreur, sans complétion du navigateur', async () => {
     const modifier = vi.fn();
-    render(
-      <ChampTexte
-        libelle="Outil"
-        valeur=""
-        modifier={modifier}
-        suggestions={['Outlook', 'Pennylane']}
-        erreur="À renseigner."
-      />,
-    );
+    render(<ChampTexte libelle="Outil" valeur="" modifier={modifier} erreur="À renseigner." />);
     const champ = screen.getByLabelText('Outil');
 
     await userEvent.type(champ, 'O');
 
     expect(modifier).toHaveBeenCalledWith('O');
     expect(champ).toHaveAccessibleDescription('À renseigner.');
-    expect(document.querySelectorAll('datalist option')).toHaveLength(2);
+    expect(champ).toHaveAttribute('autocomplete', 'off');
   });
 
-  it('fonctionne sans suggestions ni erreur', () => {
+  it('fonctionne sans erreur', () => {
     render(<ChampTexte libelle="Nom" valeur="Relances" modifier={vi.fn()} />);
 
     expect(screen.getByLabelText('Nom')).toHaveValue('Relances');
-    expect(screen.getByLabelText('Nom')).not.toHaveAttribute('list');
+    expect(screen.getByLabelText('Nom')).not.toHaveAccessibleDescription();
   });
 });
 
@@ -164,6 +156,18 @@ describe('ChampDeChoix et Section', () => {
 
     expect(modifier).toHaveBeenCalledWith('documents');
     expect(screen.getByRole('group', { name: 'Comment' })).toBeInTheDocument();
+  });
+
+  it('dit ce qu’on demande dans la rubrique, sans changer son nom', () => {
+    render(
+      <Section titre="Combien" indication="Durée, fréquence et nombre de personnes.">
+        <p>Champs</p>
+      </Section>,
+    );
+
+    expect(screen.getByRole('group', { name: 'Combien' })).toHaveTextContent(
+      'Durée, fréquence et nombre de personnes.',
+    );
   });
 });
 

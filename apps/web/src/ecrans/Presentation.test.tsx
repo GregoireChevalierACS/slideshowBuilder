@@ -38,7 +38,7 @@ const unClient = (consulter?: ClientDeLApi['consulterUnDiagnostic']): ClientDeLA
     ),
 });
 
-const courte: ReglagesDePresentation = { public: 'dirigeant', duree: 'courte' };
+const courte: ReglagesDePresentation = { public: 'dirigeant', duree: 'courte', theme: 'atlas' };
 
 const lancer = async (bus = unBusEnMemoire(), reglages = courte, client = unClient()) => {
   render(<Presentation client={client} id="d" reglages={reglages} ouvrirCanal={bus.ouvrir} />);
@@ -67,18 +67,23 @@ describe('Présentation', () => {
 
     expect(
       within(screen.getByRole('list', { name: 'Aperçu des diapositives' })).getAllByRole('button'),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
     expect(screen.getByLabelText('Public')).toHaveValue('dirigeant');
     expect(screen.getByLabelText('Durée')).toHaveValue('courte');
+    expect(screen.getByLabelText('Thème')).toHaveValue('atlas');
     expect(screen.getByLabelText('Version')).toHaveValue('3');
     expect(screen.getByRole('button', { name: 'Présenter en plein écran' })).toHaveFocus();
   });
 
-  it('change de réglages par l’URL : public, durée, version', async () => {
+  it('change de réglages par l’URL : public, durée, thème, version', async () => {
     await lancer();
 
     await userEvent.selectOptions(screen.getByLabelText('Public'), 'Technique');
-    expect(window.location.hash).toBe('#/diagnostics/d/presentation?public=technique&duree=courte');
+    expect(window.location.hash).toBe(
+      '#/diagnostics/d/presentation?public=technique&duree=courte&theme=atlas',
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Thème'), 'Nuit (sombre)');
+    expect(window.location.hash).toContain('theme=nuit');
     await userEvent.selectOptions(screen.getByLabelText('Durée'), 'Complète (environ 15 min)');
     expect(window.location.hash).toContain('duree=complete');
     await userEvent.selectOptions(screen.getByLabelText('Version'), '1');
@@ -90,18 +95,18 @@ describe('Présentation', () => {
 
     await userEvent.keyboard('{Enter}');
     expect(diffusion()).toBeVisible();
-    expect(within(diffusion()).getByRole('status')).toHaveTextContent('1 / 5');
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('1 / 6');
     await userEvent.keyboard('{ArrowRight}');
     expect(titreDiffuse()).toBe('Le coût caché');
     await userEvent.keyboard(' ');
     await userEvent.keyboard('{PageDown}');
-    expect(within(diffusion()).getByRole('status')).toHaveTextContent('4 / 5');
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('4 / 6');
     await userEvent.keyboard('{End}{ArrowRight}');
-    expect(within(diffusion()).getByRole('status')).toHaveTextContent('5 / 5');
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('6 / 6');
     await userEvent.keyboard('{ArrowLeft}{PageUp}');
-    expect(within(diffusion()).getByRole('status')).toHaveTextContent('3 / 5');
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('4 / 6');
     await userEvent.keyboard('{Home}{ArrowLeft}');
-    expect(within(diffusion()).getByRole('status')).toHaveTextContent('1 / 5');
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('1 / 6');
     await userEvent.keyboard('a');
     await userEvent.keyboard('{Escape}');
     expect(diffusion()).not.toBeVisible();
@@ -119,7 +124,7 @@ describe('Présentation', () => {
       screen.getByRole('button', { name: 'Présenter à partir de la diapositive 3' }),
     );
     expect(pleinEcran).toHaveBeenCalled();
-    expect(within(diffusion()).getByRole('status')).toHaveTextContent('3 / 5');
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('3 / 6');
     Object.defineProperty(document, 'fullscreenElement', {
       value: document.body,
       configurable: true,
@@ -157,7 +162,7 @@ describe('Présentation', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Exporter en PDF' }));
 
     expect(imprimer).toHaveBeenCalled();
-    expect(document.querySelectorAll('.impression .diapositive')).toHaveLength(5);
+    expect(document.querySelectorAll('.impression .diapositive')).toHaveLength(6);
   });
 
   it('ouvre la vue présentateur sur la même version', async () => {
@@ -167,7 +172,7 @@ describe('Présentation', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ouvrir la vue présentateur' }));
 
     expect(ouvrir).toHaveBeenCalledWith(
-      '#/diagnostics/d/presentateur?public=dirigeant&duree=courte&version=3',
+      '#/diagnostics/d/presentateur?public=dirigeant&duree=courte&theme=atlas&version=3',
       'slideshow-presentateur',
       'popup',
     );
@@ -181,11 +186,81 @@ describe('Présentation', () => {
     act(() => {
       bus.diffuser('d', { type: 'aller', numero: 3 });
     });
-    expect(within(diffusion()).getByRole('status')).toHaveTextContent('4 / 5');
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('4 / 6');
     act(() => {
       bus.diffuser('d', { type: 'demande' });
     });
     expect(bus.envoyes.at(-1)).toStrictEqual({ type: 'page', numero: 3 });
+  });
+
+  it('se recale sur la dernière page quand le deck raccourcit, ou sur une demande hors bornes', async () => {
+    const bus = unBusEnMemoire();
+    const client = unClient();
+    const { rerender } = render(
+      <Presentation
+        client={client}
+        id="d"
+        reglages={{ public: 'dirigeant', duree: 'complete', theme: 'atlas' }}
+        ouvrirCanal={bus.ouvrir}
+      />,
+    );
+    await screen.findByRole('heading', { name: 'Présenter : Négoce Durand' });
+    await userEvent.keyboard('{Enter}{End}');
+    const complete = within(diffusion()).getByRole('status').textContent;
+    expect(complete).toMatch(/^(\d+) \/ \1$/);
+    expect(complete).not.toBe('6 / 6');
+
+    rerender(<Presentation client={client} id="d" reglages={courte} ouvrirCanal={bus.ouvrir} />);
+    await waitFor(() => {
+      expect(within(diffusion()).getByRole('status')).toHaveTextContent('6 / 6');
+    });
+    expect(titreDiffuse()).toBeTruthy();
+
+    act(() => {
+      bus.diffuser('d', { type: 'aller', numero: 40 });
+    });
+    expect(within(diffusion()).getByRole('status')).toHaveTextContent('6 / 6');
+  });
+
+  it('habille chaque diapositive du thème choisi, aux couleurs du prospect pour la marque', async () => {
+    const client = unClient(() =>
+      Promise.resolve(
+        ok({ id: 'd', version: 3, saisie: { ...avecAlerte(), theme: { couleur: '#ffd400' } } }),
+      ),
+    );
+    await lancer(unBusEnMemoire(), { ...courte, theme: 'marque' }, client);
+
+    const diapositives = [...document.querySelectorAll<HTMLElement>('.diapositive')];
+    expect(diapositives.every((d) => d.classList.contains('theme-marque'))).toBe(true);
+    // La couleur saisie, assombrie par le domaine pour rester lisible sur fond blanc.
+    expect(diapositives[0]?.style.getPropertyValue('--marque')).toBe('#8c7500');
+  });
+
+  it('prend le bleu de l’application pour la marque d’un prospect sans couleur', async () => {
+    await lancer(unBusEnMemoire(), { ...courte, theme: 'marque' });
+
+    expect(
+      document.querySelector<HTMLElement>('.diapositive')?.style.getPropertyValue('--marque'),
+    ).toBe('#1f5fbf');
+  });
+
+  it('suit le thème choisi dans la vue présentateur', async () => {
+    render(
+      <Presentateur
+        client={unClient()}
+        id="d"
+        reglages={{ ...courte, theme: 'nuit' }}
+        ouvrirCanal={unBusEnMemoire().ouvrir}
+        maintenant={() => 0}
+      />,
+    );
+    await screen.findByText('Diapositive 1 / 6');
+
+    expect(
+      [...document.querySelectorAll('.vues .diapositive')].every((d) =>
+        d.classList.contains('theme-nuit'),
+      ),
+    ).toBe(true);
   });
 
   it('explique un diagnostic impossible à présenter', async () => {
@@ -217,7 +292,7 @@ describe('Vue présentateur', () => {
         maintenant={maintenant}
       />,
     );
-    await screen.findByText('Diapositive 1 / 5');
+    await screen.findByText('Diapositive 1 / 6');
     return bus;
   };
 
@@ -229,7 +304,7 @@ describe('Vue présentateur', () => {
       bus.diffuser('d', { type: 'page', numero: 2 });
     });
 
-    expect(screen.getByText('Diapositive 3 / 5')).toBeInTheDocument();
+    expect(screen.getByText('Diapositive 3 / 6')).toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: 'Diapositive affichée' })).getByText(
         'Architecture cible',
@@ -250,7 +325,7 @@ describe('Vue présentateur', () => {
       bus.diffuser('d', { type: 'demande' });
     });
 
-    expect(screen.getByText('Diapositive 1 / 5')).toBeInTheDocument();
+    expect(screen.getByText('Diapositive 1 / 6')).toBeInTheDocument();
   });
 
   it('montre les notes, dont les alertes de cohérence invisibles pour le client', async () => {
@@ -270,14 +345,31 @@ describe('Vue présentateur', () => {
 
     await userEvent.keyboard('{ArrowLeft}');
     expect(bus.envoyes.at(-1)).toStrictEqual({ type: 'aller', numero: 0 });
-    await userEvent.keyboard('{ArrowRight}{PageDown} {PageDown}{PageDown}');
-    expect(bus.envoyes.at(-1)).toStrictEqual({ type: 'aller', numero: 4 });
+    await userEvent.keyboard('{ArrowRight}{PageDown} {PageDown}{PageDown}{PageDown}');
+    expect(bus.envoyes.at(-1)).toStrictEqual({ type: 'aller', numero: 5 });
     expect(screen.getByText('Fin de la présentation.')).toBeInTheDocument();
     await userEvent.keyboard('{PageUp}');
-    expect(bus.envoyes.at(-1)).toStrictEqual({ type: 'aller', numero: 3 });
+    expect(bus.envoyes.at(-1)).toStrictEqual({ type: 'aller', numero: 4 });
     const avant = bus.envoyes.length;
     await userEvent.keyboard('x');
     expect(bus.envoyes).toHaveLength(avant);
+  });
+
+  it('n’envoie jamais de page négative tant que le deck n’est pas chargé', async () => {
+    const bus = unBusEnMemoire();
+    render(
+      <Presentateur
+        client={unClient(vi.fn(() => new Promise<never>(() => undefined)))}
+        id="d"
+        reglages={courte}
+        ouvrirCanal={bus.ouvrir}
+        maintenant={() => 0}
+      />,
+    );
+
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(bus.envoyes.at(-1)).toStrictEqual({ type: 'aller', numero: 0 });
   });
 
   it('chronomètre la présentation, et se remet à zéro', async () => {

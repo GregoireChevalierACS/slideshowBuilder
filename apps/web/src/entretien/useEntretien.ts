@@ -39,7 +39,10 @@ export const useEntretien = (
   const version = useRef(0);
   const derniere = useRef<SaisieDeDiagnostic>(undefined);
   const minuterie = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const file = useRef<Promise<void>>(Promise.resolve());
+  /** La saisie valide dont l'enregistrement attend la fin de la minuterie. */
+  const enAttente = useRef<SaisieDeDiagnostic>(undefined);
+  /** Les enregistrements, un à la fois ; vaut `true` si la saisie affichée est enregistrée. */
+  const file = useRef<Promise<boolean>>(Promise.resolve(true));
 
   const appliquer = useCallback(
     (charge: Awaited<ReturnType<ClientDeLApi['consulterUnDiagnostic']>>) => {
@@ -58,18 +61,25 @@ export const useEntretien = (
 
   const recharger = useCallback(async () => {
     clearTimeout(minuterie.current);
-    appliquer(await client.consulterUnDiagnostic(id));
+    enAttente.current = undefined;
+    const charge = await client.consulterUnDiagnostic(id);
+    appliquer(charge);
+    file.current = file.current.then(() => charge.ok);
   }, [appliquer, client, id]);
 
   useEffect(() => {
-    void client.consulterUnDiagnostic(id).then(appliquer);
+    let actif = true;
+    void client.consulterUnDiagnostic(id).then((charge) => {
+      // Un autre diagnostic a été ouvert pendant le chargement : cette réponse ne compte plus.
+      if (actif) appliquer(charge);
+    });
     return () => {
-      clearTimeout(minuterie.current);
+      actif = false;
     };
   }, [appliquer, client, id]);
 
   const enregistrer = useCallback(
-    async (envoyee: SaisieDeDiagnostic) => {
+    async (envoyee: SaisieDeDiagnostic): Promise<boolean> => {
       setSauvegarde({ etat: 'enregistrement' });
       // Tout sauf la date de l'entretien, qui ne se révise pas ; les options seulement s'il y en a.
       const { prospect, hypotheses, processus, options, theme } = envoyee;
@@ -87,13 +97,38 @@ export const useEntretien = (
         if (derniere.current === envoyee) {
           setSauvegarde({ etat: 'enregistre', version: revise.value.version });
         }
-      } else if (revise.error.kind === 'Probleme' && revise.error.probleme.status === 409) {
+        return true;
+      }
+      if (revise.error.kind === 'Probleme' && revise.error.probleme.status === 409) {
         setSauvegarde({ etat: 'conflit', versionActuelle: revise.error.probleme.versionActuelle });
       } else {
         setSauvegarde({ etat: 'echec', message: messageDErreur(revise.error) });
       }
+      return false;
     },
     [client, id],
+  );
+
+  /**
+   * Enregistre sans attendre la minuterie, puis rend `true` si la saisie affichée est enregistrée.
+   * Appelée avant de quitter l'écran : la navigation par l'ancre ne déclenche pas `beforeunload`.
+   */
+  const toutEnregistrer = useCallback((): Promise<boolean> => {
+    const aEnvoyer = enAttente.current;
+    if (aEnvoyer !== undefined) {
+      clearTimeout(minuterie.current);
+      enAttente.current = undefined;
+      file.current = file.current.then(() => enregistrer(aEnvoyer));
+    }
+    return file.current;
+  }, [enregistrer]);
+
+  // Quitter l'écran pendant la minuterie enregistre aussitôt la dernière frappe, au lieu de la perdre.
+  useEffect(
+    () => () => {
+      void toutEnregistrer();
+    },
+    [toutEnregistrer],
   );
 
   const modifier = useCallback(
@@ -101,19 +136,23 @@ export const useEntretien = (
       derniere.current = nouvelle;
       setSaisie(nouvelle);
       clearTimeout(minuterie.current);
+      enAttente.current = undefined;
 
       const lue = lireLaSaisie(nouvelle, 1);
       if (!lue.ok) {
         setSauvegarde({ etat: 'a-completer', erreur: lue.error });
+        // Rien ne part tant que le champ n'est pas corrigé : la saisie affichée n'est pas enregistrée.
+        file.current = file.current.then(() => false);
         return;
       }
       setSauvegarde({ etat: 'en-attente' });
+      enAttente.current = nouvelle;
+      // La minuterie repart à chaque frappe : seule la dernière saisie est envoyée.
       minuterie.current = setTimeout(() => {
-        // La minuterie repart à chaque frappe : la saisie capturée ici est bien la dernière.
-        file.current = file.current.then(() => enregistrer(nouvelle));
+        void toutEnregistrer();
       }, delai);
     },
-    [delai, enregistrer],
+    [delai, toutEnregistrer],
   );
 
   const nonEnregistre = sauvegarde.etat !== 'enregistre';
@@ -128,5 +167,5 @@ export const useEntretien = (
     };
   }, [nonEnregistre]);
 
-  return { chargement, saisie, sauvegarde, modifier, recharger };
+  return { chargement, saisie, sauvegarde, modifier, recharger, toutEnregistrer };
 };

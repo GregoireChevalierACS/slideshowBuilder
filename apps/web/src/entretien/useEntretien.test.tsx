@@ -267,6 +267,130 @@ describe('useEntretien', () => {
     });
   });
 
+  describe('en quittant l’écran', () => {
+    /** Une minuterie qui ne se déclenche jamais pendant le test : seul un départ la vide. */
+    const monterSansMinuterie = async (client: ClientDeLApi) => {
+      const rendu = renderHook(({ id }) => useEntretien(client, id, { delai: 60_000 }), {
+        initialProps: { id: 'd' },
+      });
+      await waitFor(() => {
+        expect(rendu.result.current.chargement).toStrictEqual({ etat: 'pret' });
+      });
+      return rendu;
+    };
+    const renommee = (nom: string) => ({ ...uneSaisieDeDiagnostic(), prospect: { nom } });
+
+    it('enregistre aussitôt la dernière frappe, au lieu de la perdre', async () => {
+      const client = unClient();
+      const { result, unmount } = await monterSansMinuterie(client);
+
+      act(() => {
+        result.current.modifier(renommee('Tapé juste avant de partir'));
+      });
+      unmount();
+
+      await waitFor(() => {
+        expect(client.reviserUnDiagnostic).toHaveBeenCalledTimes(1);
+      });
+      expect(vi.mocked(client.reviserUnDiagnostic).mock.calls[0]?.[2].prospect.nom).toBe(
+        'Tapé juste avant de partir',
+      );
+    });
+
+    it('dit si la saisie affichée est enregistrée, sans rien renvoyer deux fois', async () => {
+      const client = unClient();
+      const { result } = await monterSansMinuterie(client);
+      expect(await result.current.toutEnregistrer()).toBe(true);
+
+      act(() => {
+        result.current.modifier(renommee('À enregistrer'));
+      });
+      let enregistre = false;
+      await act(async () => {
+        enregistre = await result.current.toutEnregistrer();
+      });
+
+      expect(enregistre).toBe(true);
+      expect(result.current.sauvegarde).toStrictEqual({ etat: 'enregistre', version: 2 });
+      expect(await result.current.toutEnregistrer()).toBe(true);
+      expect(client.reviserUnDiagnostic).toHaveBeenCalledTimes(1);
+    });
+
+    it('rend `false` pour une saisie refusée par le domaine, `true` une fois corrigée', async () => {
+      const client = unClient();
+      const { result } = await monterSansMinuterie(client);
+
+      act(() => {
+        result.current.modifier({
+          ...uneSaisieDeDiagnostic(),
+          processus: [uneSaisieDeProcessus({ personnes: 0 })],
+        });
+      });
+      expect(await result.current.toutEnregistrer()).toBe(false);
+
+      act(() => {
+        result.current.modifier(renommee('Corrigé'));
+      });
+      let enregistre = false;
+      await act(async () => {
+        enregistre = await result.current.toutEnregistrer();
+      });
+      expect(enregistre).toBe(true);
+    });
+
+    it('rend `false` après un conflit, `true` après rechargement', async () => {
+      const client = unClient(
+        undefined,
+        vi.fn(() => Promise.resolve({ ok: false as const, error: conflit })),
+      );
+      const { result } = await monterSansMinuterie(client);
+
+      act(() => {
+        result.current.modifier(renommee('Concurrent'));
+      });
+      let enregistre = true;
+      await act(async () => {
+        enregistre = await result.current.toutEnregistrer();
+      });
+      expect(enregistre).toBe(false);
+
+      await act(async () => {
+        await result.current.recharger();
+      });
+      expect(await result.current.toutEnregistrer()).toBe(true);
+    });
+
+    it('ignore le chargement d’un diagnostic quitté avant sa réponse', async () => {
+      let repondreAuPremier: (reponse: Reponse) => void = () => undefined;
+      const client = unClient();
+      vi.mocked(client.consulterUnDiagnostic)
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              repondreAuPremier = resolve;
+            }),
+        )
+        .mockImplementationOnce(() =>
+          Promise.resolve({ ok: true, value: publie(7, renommee('Le second')) }),
+        );
+      const { result, rerender } = renderHook(({ id }) => useEntretien(client, id), {
+        initialProps: { id: 'premier' },
+      });
+
+      rerender({ id: 'second' });
+      await waitFor(() => {
+        expect(result.current.saisie?.prospect.nom).toBe('Le second');
+      });
+      await act(async () => {
+        repondreAuPremier({ ok: true, value: publie(1, renommee('Le premier')) });
+        await Promise.resolve();
+      });
+
+      expect(result.current.saisie?.prospect.nom).toBe('Le second');
+      expect(result.current.sauvegarde).toStrictEqual({ etat: 'enregistre', version: 7 });
+    });
+  });
+
   it('demande confirmation avant de quitter la page avec des modifications non enregistrées', async () => {
     const { result, unmount } = await monter(
       unClient(

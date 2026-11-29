@@ -1,5 +1,6 @@
 import { lireLaSaisie, type SaisieDeDiagnostic, type SaisieInvalide } from '@slideshow/application';
-import { construireDeck } from '@slideshow/domain';
+import { construireDeck, TAILLE_MAXIMALE_DU_LOGO } from '@slideshow/domain';
+import { useMemo, useState } from 'react';
 import { DiapositiveAffichee } from '../presentation/Diapositive.js';
 import { pagesDuDeck } from '../presentation/pages.js';
 import { messageDuChamp } from './affichage.js';
@@ -7,6 +8,18 @@ import { Section } from './champs.js';
 import { avecLeTheme } from './saisieDeTravail.js';
 
 const COULEUR_PAR_DEFAUT = '#1f5fbf';
+
+/**
+ * Le base 64 grossit l'image d'un tiers : au-delà, l'URL de données dépasserait à coup sûr la
+ * limite du domaine, qui reste seul juge en deçà.
+ */
+const OCTETS_MAXIMUM_DU_LOGO = Math.floor((TAILLE_MAXIMALE_DU_LOGO * 3) / 4);
+
+const LOGO_TROP_LOURD: SaisieInvalide = {
+  kind: 'SaisieInvalide',
+  champ: 'theme.logo',
+  erreur: { kind: 'LogoTropLourd' },
+};
 
 /** Le fichier en URL de données ; le domaine en vérifie ensuite le format et la taille. */
 const enUrlDeDonnees = async (fichier: File): Promise<string> => {
@@ -32,15 +45,23 @@ export const FormulaireDuTheme = ({
   };
   const sansCouleur = { ...(theme.logo === undefined ? {} : { logo: theme.logo }) };
   const sansLogo = { ...(theme.couleur === undefined ? {} : { couleur: theme.couleur }) };
-  const lu = lireLaSaisie(saisie, 1);
-  const titre = lu.ok
-    ? pagesDuDeck(construireDeck(lu.value, { public: 'dirigeant', duree: 'courte' }))[0]
-    : undefined;
-  // La couleur réellement affichée, si le domaine a dû l'assombrir pour qu'elle reste lisible.
-  const couleurLue = lu.ok ? lu.value.theme.couleur : undefined;
-  const affichee = couleurLue?.lisibleSurBlanc().hex;
-  const lisible = affichee === couleurLue?.hex ? undefined : affichee;
-  const erreurDeLogo = messageDuChamp(erreur, 'theme.logo');
+  // Recalculé à chaque modification seulement, pas à chaque changement d'état de la sauvegarde.
+  const { titre, lisible } = useMemo(() => {
+    const lu = lireLaSaisie(saisie, 1);
+    if (!lu.ok) return { titre: undefined, lisible: undefined };
+    // La couleur réellement affichée, si le domaine a dû l'assombrir pour qu'elle reste lisible.
+    const couleurLue = lu.value.theme.couleur;
+    const affichee = couleurLue?.lisibleSurBlanc().hex;
+    return {
+      titre: pagesDuDeck(construireDeck(lu.value, { public: 'dirigeant', duree: 'courte' }))[0],
+      lisible: affichee === couleurLue?.hex ? undefined : affichee,
+    };
+  }, [saisie]);
+  // Un fichier bien trop lourd est refusé avant d'être lu et encodé en entier.
+  const [tropLourd, setTropLourd] = useState(false);
+  const erreurDeLogo = tropLourd
+    ? messageDuChamp(LOGO_TROP_LOURD, 'theme.logo')
+    : messageDuChamp(erreur, 'theme.logo');
 
   return (
     <form className="formulaire-du-theme" aria-label="Thème de la présentation">
@@ -61,6 +82,7 @@ export const FormulaireDuTheme = ({
           {theme.couleur !== undefined && (
             <button
               type="button"
+              className="petit"
               onClick={() => {
                 changer(sansCouleur);
               }}
@@ -79,7 +101,8 @@ export const FormulaireDuTheme = ({
             onChange={(evenement) => {
               const [fichier] = evenement.target.files ?? [];
               evenement.target.value = '';
-              if (fichier !== undefined) {
+              setTropLourd(fichier !== undefined && fichier.size > OCTETS_MAXIMUM_DU_LOGO);
+              if (fichier !== undefined && fichier.size <= OCTETS_MAXIMUM_DU_LOGO) {
                 void enUrlDeDonnees(fichier).then((logo) => {
                   changer({ ...theme, logo });
                 });
@@ -90,6 +113,7 @@ export const FormulaireDuTheme = ({
           {theme.logo !== undefined && (
             <button
               type="button"
+              className="petit"
               onClick={() => {
                 changer(sansLogo);
               }}

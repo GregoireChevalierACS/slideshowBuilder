@@ -91,7 +91,7 @@ Ce document recense les pratiques de conception, de test et d'outillage du proje
 - **Fixtures paresseuses** : des fonctions (`uneSaisieDeDiagnostic()`), jamais des objets construits au chargement d'un fichier.
 - **Scénarios de référence justifiés** : les chiffres attendus sont recalculés à la main dans le test, par exemple « 4 min × 20 × 228 jours × 2 personnes = 608 h ».
 - **Concurrence testée** : un dépôt qui simule une écriture concurrente vérifie que la concurrence optimiste refuse au lieu d'écraser.
-- **Le rendu est vérifié, pas photographié** : l'E2E mesure le débordement de chaque diapositive et de chaque boîte du schéma, exige une marge de 10 % en bas, et compte les pages du vrai PDF ([ADR 0010](adr/0010-rendu-de-la-presentation.md)). Les captures d'écran à comparer pixel par pixel ont été écartées, car trop fragiles d'une machine à l'autre.
+- **Le rendu est vérifié, pas photographié** : l'E2E mesure le débordement de chaque diapositive et de chaque élément de son contenu, dans les trois thèmes et sur deux tailles de diagnostic, exige une marge de 10 % en bas, et compte les pages du vrai PDF ([ADR 0010](adr/0010-rendu-de-la-presentation.md), [ADR 0019](adr/0019-themes-du-deck-et-graphes.md)). Les captures d'écran à comparer pixel par pixel ont été écartées, car trop fragiles d'une machine à l'autre.
 
 ## Typage et style
 
