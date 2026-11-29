@@ -56,7 +56,7 @@ describe('App', () => {
 
   it.each([
     [
-      '#/diagnostics/nouveau/presentation?public=dirigeant&duree=courte',
+      '#/diagnostics/nouveau/presentation?public=dirigeant&duree=courte&theme=atlas',
       'Présenter : Négoce Durand',
     ],
     ['#/diagnostics/nouveau/presentateur?public=dirigeant&duree=courte', 'Notes'],

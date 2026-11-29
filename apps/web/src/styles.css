@@ -1,16 +1,64 @@
-/* Sobre et lisible en rendez-vous : contraste fort, grandes zones de clic, focus toujours visible.
-   L'interface reprend l'encre et l'accent des diapositives : l'outil et le deck se ressemblent. */
+/* Sobre et lisible en rendez-vous : contraste fort (WCAG AA), grandes zones de clic, focus toujours
+   visible. L'interface et le deck partagent la même encre et le même accent (ADR 0017) : l'outil et
+   le document remis au client se ressemblent. Des filets fins plutôt que des ombres, des coins peu
+   arrondis, l'accent réservé au bouton principal, aux liens et au focus.
+   Aucune police, image ou feuille de style ne vient d'Internet : la police est embarquée
+   (ADR 0014) et la seule icône (la flèche des listes) est un SVG inclus dans ce fichier. */
+
+/* ============================================================================================
+   Jetons
+   ============================================================================================ */
 
 :root {
-  --fond: #f4f6f9;
+  /* Couleurs de l'interface (clair). Les paires texte/fond sont vérifiées à ≥ 4,5 : 1. */
+  --fond: #f6f7f9;
   --surface: #ffffff;
-  --texte: #14213d;
-  --discret: #5b6472;
+  --surface-douce: #f3f5f8;
+  --texte: #0f1c3a;
+  --discret: #4f5b73;
   --accent: #1f5fbf;
-  --accent-fonce: #17478f;
-  --alerte: #a8261b;
-  --bordure: #dfe3e8;
-  --ombre: 0 1px 3px rgb(20 33 61 / 10%);
+  --accent-fonce: #17479a;
+  --accent-pale: #e8effb;
+  --accent-texte: #17479a;
+  --bouton: #1f5fbf;
+  --bouton-survol: #17479a;
+  --bouton-texte: #ffffff;
+  --filet: #dfe3ea;
+  --bordure-forte: #b4bece;
+  /* Contour des champs : 3 : 1 au moins contre la surface (WCAG 1.4.11). */
+  --bordure-champ: #7b879b;
+  --alerte: #b3261e;
+  --alerte-bouton: #b3261e;
+  --alerte-pale: #fdecea;
+  --attention: #8a4b00;
+  --attention-pale: #fff3dc;
+
+  /* Le marine de la barre de navigation et du bandeau « En direct » : l'identité de l'outil. */
+  --marine: #0f1c3a;
+  --marine-texte: #ffffff;
+  --marine-discret: #b9c4da;
+  --marine-souligne: #8db3ff;
+  /* Le vert est réservé au positif : les gains. */
+  --succes: #0f7a34;
+  /* Une couleur par processus, la même que dans le deck (palette validée pour le daltonisme).
+     Au-delà de 8, les processus restent gris : une couleur ne se recycle jamais. */
+  --processus-1: #257de0;
+  --processus-2: #f47230;
+  --processus-3: #00b894;
+  --processus-4: #f2a600;
+  --processus-5: #ee7fac;
+  --processus-6: #008a17;
+  --processus-7: #6a4ce2;
+  --processus-8: #ec4647;
+  --processus-autre: #8a93a6;
+
+  --rayon: 6px;
+  --rayon-l: 8px;
+  --hauteur-de-barre: 56px;
+
+  /* La flèche des listes déroulantes porte sa couleur : elle suit le thème. */
+  --fleche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f5b73' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
   color-scheme: light;
   /* Embarquée (ADR 0014) : les mesures de débordement valent sur toutes les machines. */
   font-family:
@@ -21,23 +69,61 @@
     sans-serif;
   font-size: 16px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fond: #161618;
-    --surface: #1f1f22;
-    --texte: #ececec;
-    --discret: #a4a4a8;
-    --accent: #7aa7ff;
-    --alerte: #ff8a7e;
-    --bordure: #3a3a3e;
+    --fond: #0f1319;
+    --surface: #161b23;
+    --surface-douce: #1b212b;
+    --texte: #e9edf5;
+    --discret: #a3aec2;
+    --accent: #8db3ff;
+    --accent-fonce: #b9d0ff;
+    --accent-pale: #1c2b4a;
+    --accent-texte: #bcd1ff;
+    --bouton: #2f66d0;
+    --bouton-survol: #3d75e0;
+    --filet: #28303c;
+    --bordure-forte: #3b4658;
+    --bordure-champ: #6b778c;
+    --alerte: #ff9a8f;
+    --alerte-bouton: #c62f25;
+    --alerte-pale: #3a1b1a;
+    --attention: #ffc66d;
+    --attention-pale: #35280f;
+    --marine: #0d1b38;
+    --marine-discret: #a9b6d1;
+    --succes: #5ad08a;
+    --processus-1: #338ced;
+    --processus-2: #e76624;
+    --processus-3: #00a888;
+    --processus-4: #d28e05;
+    --processus-5: #e24d8b;
+    --processus-6: #0aac23;
+    --processus-7: #9887ef;
+    --processus-8: #eb6263;
+    --processus-autre: #6b778c;
+    --fleche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3aec2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
 }
 
+/* ============================================================================================
+   Base
+   ============================================================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
   background: var(--fond);
   color: var(--texte);
 }
@@ -45,39 +131,40 @@ body {
 main {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 36px 28px 72px;
 }
 
-h1 {
+/* :where() garde ces règles à la plus faible spécificité : les diapositives les remplacent sans
+   surenchère. */
+:where(h1, h2, h3) {
+  margin: 0;
+  line-height: 1.25;
   letter-spacing: -0.01em;
 }
 
-.navigation {
-  display: flex;
-  gap: 4px;
-  padding: 0 16px;
-  background: #14213d;
+:where(h1) {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
-.navigation a {
-  padding: 14px 14px 12px;
-  border-bottom: 3px solid transparent;
-  color: #c8d0dc;
-  font-weight: 600;
-  text-decoration: none;
+:where(h2) {
+  font-size: 1.125rem;
+  font-weight: 650;
 }
 
-.navigation a:hover {
-  color: #ffffff;
+:where(h3) {
+  font-size: 1rem;
+  font-weight: 650;
 }
 
-.navigation a[aria-current='page'] {
-  border-bottom-color: #6f9ce6;
-  color: #ffffff;
+:where(p) {
+  margin: 0;
 }
 
 a {
   color: var(--accent);
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
@@ -85,70 +172,328 @@ a {
   outline-offset: 2px;
 }
 
-button {
-  font: inherit;
-  padding: 8px 16px;
-  border: 1px solid var(--bordure);
-  border-radius: 6px;
+/* --- Boutons : une action principale par écran, les autres sont secondaires --- */
+
+button,
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon);
   background: var(--surface);
   color: var(--texte);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
-  box-shadow: var(--ombre);
 }
 
-button:hover {
-  border-color: #b9c1cc;
+button:hover,
+.bouton:hover {
+  border-color: var(--discret);
+  background: var(--surface-douce);
+}
+
+button:disabled,
+.bouton[aria-disabled='true'] {
+  border-color: var(--filet);
+  background: var(--surface-douce);
+  color: var(--discret);
+  cursor: not-allowed;
 }
 
 /* L'action principale d'un écran : une seule par écran. */
 button.principal,
-.bouton-presenter {
-  padding: 8px 16px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: var(--accent);
-  color: #ffffff;
-  font-weight: 600;
-  text-decoration: none;
+.bouton.principal {
+  border-color: var(--bouton);
+  background: var(--bouton);
+  color: var(--bouton-texte);
 }
 
 button.principal:hover,
-.bouton-presenter:hover {
-  background: var(--accent-fonce);
+.bouton.principal:hover {
+  border-color: var(--bouton-survol);
+  background: var(--bouton-survol);
 }
 
 button.principal kbd {
-  border-color: rgb(255 255 255 / 50%);
+  border-color: rgb(255 255 255 / 55%);
+  background: transparent;
   color: #ffffff;
 }
 
-input,
-select {
-  font: inherit;
-  padding: 7px 10px;
-  border: 1px solid var(--bordure);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--texte);
+/* Les actions destructrices : discrètes tant qu'elles n'ont pas été confirmées. */
+button.danger {
+  color: var(--alerte);
 }
+
+button.danger:hover {
+  border-color: var(--alerte);
+  background: var(--alerte-pale);
+}
+
+button.danger.confirmer {
+  border-color: var(--alerte-bouton);
+  background: var(--alerte-bouton);
+  color: #ffffff;
+}
+
+button.danger.confirmer:hover {
+  background: var(--alerte-bouton);
+  filter: brightness(0.92);
+}
+
+button.petit {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
+
+.lien-retour {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 32px;
+  color: var(--discret);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.lien-retour:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* --- Champs --- */
 
 label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.champ > label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--bordure-champ);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--discret);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--surface-douce);
+  color: var(--discret);
+  cursor: not-allowed;
+}
+
+select {
+  padding-right: 38px;
+  appearance: none;
+  background-image: var(--fleche);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+textarea {
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* Une vraie case à cocher, plus grande : la case d'origine est trop petite pour un doigt ou une
+   souris pressée. */
+input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--bouton);
+  cursor: pointer;
+}
+
+input[type='color'] {
+  width: 72px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+input[type='file'] {
+  padding: 6px 10px 6px 6px;
+  line-height: 1.9;
+  cursor: pointer;
+}
+
+input[type='file']::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon);
+  background: var(--surface-douce);
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 kbd {
+  display: inline-block;
   margin-left: 8px;
-  padding: 1px 6px;
-  border: 1px solid var(--bordure);
+  padding: 0 6px;
+  border: 1px solid var(--bordure-forte);
   border-radius: 4px;
-  font-size: 0.85em;
+  color: var(--discret);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+/* --- Messages : une erreur ou une alerte est un encadré fin, jamais une simple couleur --- */
+
+p[role='alert'],
+div[role='alert'] {
+  padding: 10px 14px;
+  border: 1px solid var(--alerte);
+  border-radius: var(--rayon);
+  background: var(--alerte-pale);
+  color: var(--alerte);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+span[role='alert'] {
+  color: var(--alerte);
+}
+
+[aria-invalid='true'] {
+  border-color: var(--alerte);
+}
+
+.erreur-de-champ {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.aide,
+.unite,
+.suggestion {
   color: var(--discret);
 }
 
-[role='alert'] {
-  color: var(--alerte);
+.aide {
+  font-size: 0.875rem;
+}
+
+/* ============================================================================================
+   Barre de navigation
+   ============================================================================================ */
+
+.navigation {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: var(--hauteur-de-barre);
+  padding: 0 28px;
+  background: var(--marine);
+}
+
+/* L'écran courant : le texte en gras, souligné d'un trait fin. */
+.navigation a {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--marine-discret);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.navigation a:hover {
+  color: var(--marine-texte);
+}
+
+.navigation a:focus-visible {
+  outline-color: var(--marine-souligne);
+  outline-offset: -3px;
+}
+
+.navigation a[aria-current='page'] {
+  border-bottom-color: var(--marine-souligne);
+  color: var(--marine-texte);
+  font-weight: 650;
+}
+
+/* ============================================================================================
+   Accueil : les diagnostics
+   ============================================================================================ */
+
+.accueil {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+}
+
+.accueil > * {
+  grid-column: 1 / -1;
+}
+
+.accueil > h1 {
+  grid-column: 1;
+}
+
+.accueil > button.principal {
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .formulaire-d-ouverture {
@@ -156,62 +501,21 @@ kbd {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   align-items: end;
-  margin: 16px 0;
-}
-
-.liste-des-diagnostics {
-  list-style: none;
-  padding: 0;
-}
-
-.liste-des-diagnostics a {
-  display: block;
-  padding: 14px 18px;
-  margin-bottom: 10px;
-  border: 1px solid var(--bordure);
-  border-left: 4px solid var(--accent);
-  border-radius: 8px;
+  padding: 20px 22px;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-l);
   background: var(--surface);
-  color: var(--texte);
-  text-decoration: none;
-  box-shadow: var(--ombre);
 }
 
-.liste-des-diagnostics a:hover {
-  box-shadow: 0 4px 12px rgb(20 33 61 / 12%);
+.formulaire-d-ouverture [role='alert'] {
+  grid-column: 1 / -1;
 }
-
-.parametres table {
-  border-collapse: collapse;
-}
-
-.parametres th,
-.parametres td {
-  padding: 8px 16px 8px 0;
-  text-align: left;
-}
-
-/* --- Écran d'entretien : processus | formulaire | en direct --- */
-
-.entretien {
-  max-width: 1600px;
-}
-
-/* Case à cocher et son libellé sur une ligne (les autres libellés sont au-dessus du champ). */
-label.interrupteur {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-
-/* --- Sauvegarde : export et import --- */
 
 .sauvegarde {
   display: flex;
   align-items: center;
-  gap: 16px;
   flex-wrap: wrap;
-  margin: 16px 0;
+  gap: 12px;
 }
 
 .sauvegarde > :is(p, div) {
@@ -219,16 +523,12 @@ label.interrupteur {
 }
 
 /* Un champ fichier présenté comme un bouton : le champ reste focalisable au clavier. */
-.sauvegarde .bouton {
-  display: inline-block;
-  padding: 8px 16px;
-  border: 1px solid var(--bordure);
-  border-radius: 6px;
-  background: var(--surface);
-  cursor: pointer;
+label.bouton {
+  position: relative;
+  flex-direction: row;
 }
 
-.sauvegarde .bouton:focus-within {
+label.bouton:focus-within {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -237,819 +537,2223 @@ label.interrupteur {
   position: absolute;
   width: 1px;
   height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
   opacity: 0;
+}
+
+.sauvegarde [role='status'] {
+  padding: 14px 18px;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon);
+  background: var(--surface);
+}
+
+.sauvegarde [role='status'] ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* La liste : des lignes séparées par un filet, comme un tableau. */
+.liste-des-diagnostics {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-l);
+  background: var(--surface);
+  list-style: none;
+}
+
+.liste-des-diagnostics li + li {
+  border-top: 1px solid var(--filet);
+}
+
+.liste-des-diagnostics a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 22px;
+  color: var(--texte);
+  text-decoration: none;
+}
+
+.liste-des-diagnostics a:hover {
+  background: var(--surface-douce);
+}
+
+.liste-des-diagnostics a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.liste-des-diagnostics a:focus-visible {
+  outline-offset: -3px;
+}
+
+.liste-des-diagnostics strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  flex: none;
+  color: var(--discret);
+  font-size: 0.9375rem;
+}
+
+.etat-vide {
+  padding: 48px 24px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--rayon-l);
+  color: var(--discret);
+  text-align: center;
+}
+
+/* ============================================================================================
+   Paramètres
+   ============================================================================================ */
+
+.parametres {
+  display: grid;
+  max-width: 860px;
+  gap: 16px;
+}
+
+.parametres h2 {
+  margin-top: 8px;
+}
+
+.parametres table {
+  width: 100%;
+  border: 1px solid var(--filet);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--rayon-l);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.parametres th,
+.parametres td {
+  padding: 10px 20px;
+  text-align: left;
+}
+
+.parametres tr + tr :is(th, td) {
+  border-top: 1px solid var(--filet);
+}
+
+.parametres th {
+  font-weight: 500;
+}
+
+.parametres td:last-child {
+  text-align: right;
+}
+
+.parametres kbd {
+  margin: 0;
+  padding: 1px 10px;
+  font-size: 0.8125rem;
+}
+
+.parametres [role='status'] {
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--rayon);
+  background: var(--accent-pale);
+  color: var(--accent-texte);
+  font-weight: 500;
+}
+
+.parametres > button {
+  justify-self: start;
+}
+
+/* ============================================================================================
+   Entretien : processus | formulaire | en direct
+   ============================================================================================ */
+
+.entretien {
+  max-width: 1680px;
 }
 
 .entete-de-l-entretien {
   display: flex;
-  align-items: baseline;
-  gap: 24px;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--filet);
+}
+
+.entete-de-l-entretien .lien-retour {
+  flex-basis: 100%;
 }
 
 .entete-de-l-entretien h1 {
-  margin: 0;
-  flex: 1;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+/* L'état de l'enregistrement : un texte discret, jamais une saisie perdue en silence. */
+.indicateur {
+  color: var(--discret);
+  font-size: 0.875rem;
+}
+
+.indicateur.attention {
+  color: var(--attention);
+  font-weight: 600;
+}
+
+p.indicateur[role='alert'] {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--alerte);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bandeau-de-conflit {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
 }
 
 .colonnes {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 320px;
-  gap: 24px;
+  grid-template-columns: 250px minmax(0, 1fr) 340px;
+  gap: 40px;
   align-items: start;
-  margin-top: 16px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   .colonnes {
-    grid-template-columns: 1fr;
+    grid-template-columns: 220px minmax(0, 1fr) 300px;
+    gap: 28px;
   }
 }
 
-.liste-des-processus ul {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 12px;
+@media (max-width: 1040px) {
+  .colonnes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .liste-des-processus,
+  .panneau-en-direct {
+    position: static;
+    max-height: none;
+  }
 }
 
-.liste-des-processus button {
-  width: 100%;
-  text-align: left;
-  margin-bottom: 6px;
+/* --- La colonne des processus --- */
+
+.liste-des-processus {
+  position: sticky;
+  top: calc(var(--hauteur-de-barre) + 24px);
+  display: grid;
+  gap: 2px;
+  max-height: calc(100vh - var(--hauteur-de-barre) - 48px);
+  padding: 2px;
+  overflow-y: auto;
 }
 
-.liste-des-processus button[aria-current='true'] {
-  border-color: var(--accent);
-  border-left-width: 4px;
-  background: #eaf0fa;
+.titre-de-groupe {
+  margin: 20px 0 6px 12px;
+  color: var(--discret);
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
+.titre-de-groupe:first-child {
+  margin-top: 0;
+}
+
+.liste-des-processus ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: processus;
+}
+
+.liste-des-processus button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 8px 12px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* La colonne défile : un anneau extérieur serait coupé, on le trace en dedans. */
+.liste-des-processus button:focus-visible {
+  outline-offset: -3px;
+}
+
+.liste-des-processus button:hover {
+  border-color: transparent;
+  background: var(--surface-douce);
+}
+
+/* Le processus ouvert : un fond légèrement teinté et le texte en gras. */
+.liste-des-processus button[aria-current='true'] {
+  background: var(--accent-pale);
+  color: var(--accent-texte);
+  font-weight: 650;
+}
+
+.liste-des-processus li button::before {
+  content: counter(processus);
+  counter-increment: processus;
+  flex: none;
+  min-width: 1.1em;
+  color: var(--discret);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+/* La couleur du processus, la même dans le deck : on le suit d'un écran à l'autre. */
+.couleur-du-processus {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--processus-autre);
+}
+
+.couleur-du-processus[data-couleur='1'] {
+  background: var(--processus-1);
+}
+.couleur-du-processus[data-couleur='2'] {
+  background: var(--processus-2);
+}
+.couleur-du-processus[data-couleur='3'] {
+  background: var(--processus-3);
+}
+.couleur-du-processus[data-couleur='4'] {
+  background: var(--processus-4);
+}
+.couleur-du-processus[data-couleur='5'] {
+  background: var(--processus-5);
+}
+.couleur-du-processus[data-couleur='6'] {
+  background: var(--processus-6);
+}
+.couleur-du-processus[data-couleur='7'] {
+  background: var(--processus-7);
+}
+.couleur-du-processus[data-couleur='8'] {
+  background: var(--processus-8);
+}
+
+.liste-des-processus .ajout {
+  margin-top: 6px;
+  border: 1px dashed var(--bordure-forte);
+  color: var(--texte);
+  white-space: nowrap;
+}
+
+.liste-des-processus .ajout:hover {
+  border-color: var(--discret);
+}
+
+.liste-des-processus .ajout kbd {
+  margin-left: auto;
+}
+
+/* --- Les formulaires : des rubriques séparées par un filet --- */
+
 .formulaire-du-processus,
 .formulaire-des-hypotheses,
-.formulaire-des-options {
+.formulaire-des-options,
+.formulaire-du-theme {
   display: grid;
-  gap: 12px;
+  gap: 0;
+  counter-reset: etape;
+}
+
+.formulaire-des-options > h2 {
+  margin-bottom: 4px;
+  font-size: 1.375rem;
+}
+
+.formulaire-des-options > .aide {
+  margin-bottom: 16px;
 }
 
 .section {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  border: 1px solid var(--bordure);
-  border-radius: 8px;
-  padding: 12px 16px 16px;
-  background: var(--surface);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 28px 0;
+  border: 0;
+  border-top: 1px solid var(--filet);
 }
 
+.section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Flottante, la légende n'est plus posée sur la bordure : c'est le titre de la rubrique. */
 .section legend {
-  font-weight: 700;
-  padding: 0 6px;
+  float: left;
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.formulaire-du-processus .section legend::before {
+  content: counter(etape) '. ';
+  counter-increment: etape;
+  color: var(--accent);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.section .indication {
+  grid-column: 1 / -1;
+  margin-top: -12px;
+  color: var(--discret);
+  font-size: 0.9375rem;
+}
+
+.section :is(.aide, .suggestion) {
+  grid-column: 1 / -1;
 }
 
 .section .outil {
   display: contents;
 }
 
-.champ {
+/* Source et cible : deux colonnes côte à côte. */
+.section:has(> .outil) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.section:has(> .outil) .outil {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+/* Les outils déjà cités, sous le nom : un clic reprend l'outil avec sa catégorie et son accès. */
+.outils-cites {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: -8px;
+}
+
+.outils-cites-libelle {
+  margin-right: 4px;
+  color: var(--discret);
+  font-size: 0.8125rem;
+}
+
+button.puce {
+  min-height: 32px;
+  padding: 0 12px;
+  border-color: var(--filet);
+  background: var(--surface-douce);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+button.puce:hover {
+  border-color: var(--bordure-forte);
+  background: var(--surface);
+}
+
+button.puce[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+  color: var(--accent-texte);
+  font-weight: 600;
 }
 
 .saisie-avec-unite {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.saisie-avec-unite input {
-  width: 100%;
-}
-
-.unite,
-.aide,
-.suggestion {
-  color: var(--discret);
-}
-
-.suggestion {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-[aria-invalid='true'] {
-  border-color: var(--alerte);
-}
-
-.erreur-de-champ {
-  font-size: 0.9em;
-}
-
-.panneau-en-direct {
-  position: sticky;
-  top: 16px;
-  border: 1px solid var(--bordure);
-  border-radius: 8px;
-  padding: 12px 16px;
+  min-height: 44px;
+  border: 1px solid var(--bordure-champ);
+  border-radius: var(--rayon);
   background: var(--surface);
 }
 
+.saisie-avec-unite:hover {
+  border-color: var(--discret);
+}
+
+.saisie-avec-unite:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.saisie-avec-unite:has([aria-invalid='true']) {
+  border-color: var(--alerte);
+}
+
+.saisie-avec-unite input {
+  flex: 1;
+  border: 0;
+  border-radius: var(--rayon) 0 0 var(--rayon);
+  background: transparent;
+  outline: 0;
+}
+
+.saisie-avec-unite .unite {
+  flex: none;
+  padding: 0 14px 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+label.interrupteur {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon);
+  background: var(--surface-douce);
+  font-size: 0.9375rem;
+}
+
+.actions-du-processus {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 28px;
+  border-top: 1px solid var(--filet);
+}
+
+.invitation {
+  padding: 48px 24px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--rayon-l);
+  color: var(--discret);
+  text-align: center;
+}
+
+/* --- Le panneau « En direct » : les chiffres que la présentation affichera --- */
+
+.panneau-en-direct {
+  position: sticky;
+  top: calc(var(--hauteur-de-barre) + 24px);
+  max-height: calc(100vh - var(--hauteur-de-barre) - 48px);
+  overflow-y: auto;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-l);
+  background: var(--surface);
+}
+
+/* Le bandeau reprend le marine de la navigation : c'est la vue du client, pas un formulaire. */
 .panneau-en-direct h2 {
-  margin: -12px -16px 12px;
-  padding: 10px 16px;
-  border-radius: 8px 8px 0 0;
-  background: #14213d;
-  color: #ffffff;
-  font-size: 0.85em;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 14px 22px;
+  background: var(--marine);
+  color: var(--marine-texte);
+  font-size: 1rem;
+}
+
+/* Les gains en vert, réservé au positif. */
+.panneau-en-direct .gain strong {
+  color: var(--succes);
+}
+
+.panneau-en-direct section {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+}
+
+.panneau-en-direct section + section {
+  border-top: 1px solid var(--filet);
 }
 
 .panneau-en-direct strong {
   font-variant-numeric: tabular-nums;
 }
 
+.panneau-en-direct .gain:not(.en-ligne) strong {
+  display: block;
+  font-size: 1.1875rem;
+  line-height: 1.35;
+}
+
+.panneau-en-direct .niveau-du-processus {
+  color: var(--discret);
+  font-size: 0.9375rem;
+}
+
 .briques {
+  margin: 0;
   padding-left: 18px;
   color: var(--discret);
+  font-size: 0.9375rem;
 }
 
 .ia {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--accent-texte);
+  font-weight: 700;
 }
 
-.a-completer {
+.panneau-en-direct > .a-completer {
+  padding: 20px 22px;
   color: var(--discret);
 }
 
-.bandeau-de-conflit {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--alerte);
-  border-radius: 6px;
+.panneau-en-direct [role='alert'] {
+  border-color: var(--attention);
+  background: var(--attention-pale);
+  color: var(--attention);
+  font-size: 0.875rem;
+}
+
+/* --- Options d'hébergement et thème --- */
+
+.formulaire-des-options .chiffrage {
+  grid-column: 1 / -1;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.formulaire-des-options .section > button {
+  justify-self: start;
+}
+
+.formulaire-du-theme .section > .champ > button {
+  align-self: flex-start;
 }
 
 .apercu-du-titre {
-  max-width: 480px;
-  border: 1px solid var(--bordure);
+  max-width: 600px;
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--filet);
 }
 
-.formulaire-du-theme {
-  display: grid;
-  gap: 12px;
-}
-
-/* --- Diapositives : une toile 16:9 dont tout est mesuré en largeur de toile (cqw) ---
+/* ============================================================================================
+   Diapositives : une toile 16:9 dont tout est mesuré en largeur de toile (cqw)
    La toile est le conteneur des mesures : la même diapositive se met à l'échelle de la place qu'on
-   lui donne, miniature, plein écran ou page PDF. Sobre, à la manière d'un document de conseil :
-   une encre sombre, un seul accent, des chiffres alignés. */
+   lui donne, miniature, plein écran ou page PDF. 1 cqw = 1 % de la largeur de la diapositive.
+   Trois thèmes (ADR 0019) ne changent que des jetons : Atlas (blanc, encre marine, une couleur par
+   processus), Nuit (fond marine, couleurs lumineuses), Marque (la couleur du prospect partout).
+   Mise en page : peu de grilles imbriquées, des rangées en bloc plutôt qu'en flex qui passe à la
+   ligne. Avec des tailles en cqw, Chromium peut sinon passer des secondes à mettre en page.
+   ============================================================================================ */
 
 .toile {
   container-type: inline-size;
   width: 100%;
 }
 
-.diapositive {
-  --encre: #14213d;
-  --accent-diapo: #1f5fbf;
-  --accent-pale: #eaf0fa;
-  --gris: #5b6472;
-  --filet: #e3e6ea;
-  --vert: #2e7d32;
+/* --- Jetons : Atlas, le thème par défaut --- */
 
-  container-type: inline-size;
+.diapositive {
+  --d-fond: #ffffff;
+  --d-encre: #1b2335;
+  --d-titre: #0f1c3a;
+  --d-chiffre: #0f1c3a;
+  --d-rubrique: #1f5fbf;
+  --d-discret: #5b6577;
+  --d-filet: #d9dee7;
+  --d-piste: #eef1f6;
+  --d-vide: #e6e9ef;
+  --d-gain: #008a17;
+  --d-optimiste: 0.42;
+  /* Une couleur par processus (palette validée pour le daltonisme), et pour chacune la couleur
+     du chiffre posé dessus : la plus lisible des deux encres (≥ 4,5 : 1, ou ≥ 4 : 1 en gras). */
+  --p1: #257de0;
+  --p1-t: #ffffff;
+  --p2: #f47230;
+  --p2-t: #0f1c3a;
+  --p3: #00b894;
+  --p3-t: #0f1c3a;
+  --p4: #f2a600;
+  --p4-t: #0f1c3a;
+  --p5: #ee7fac;
+  --p5-t: #0f1c3a;
+  --p6: #008a17;
+  --p6-t: #ffffff;
+  --p7: #6a4ce2;
+  --p7-t: #ffffff;
+  --p8: #ec4647;
+  --p8-t: #0f1c3a;
+  --p-autre: #8a93a6;
+  --p-autre-t: #0f1c3a;
+  /* Les options d'hébergement : neutres, distinguées aussi par le tracé de leur courbe. */
+  --opt1: #0f1c3a;
+  --opt2: #8a93a6;
+  --opt3: #c0c6d2;
+
   position: relative;
-  box-sizing: border-box;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  padding: 3.6cqw 6cqw 2.4cqw;
-  background: #ffffff;
-  color: var(--encre);
-  font-size: 2cqw;
-  line-height: 1.35;
-  text-align: left;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 3.6cqw 6.2cqw 2.4cqw;
+  overflow: hidden;
+  background: var(--d-fond);
+  color: var(--d-encre);
+  font-size: 1.5cqw;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+
+/* Nuit : fond marine profond, chiffres blancs, couleurs lumineuses. */
+.diapositive.theme-nuit {
+  --d-fond: #0f1a33;
+  --d-encre: #e6eaf3;
+  --d-titre: #ffffff;
+  --d-chiffre: #ffffff;
+  --d-rubrique: #7fb2ff;
+  --d-discret: #a3aec6;
+  --d-filet: #2a3960;
+  --d-piste: #1a2850;
+  --d-vide: #1d2c55;
+  --d-gain: #3ccf6e;
+  --p1: #338ced;
+  --p2: #e76624;
+  --p3: #00a888;
+  --p4: #d28e05;
+  --p5: #e24d8b;
+  --p6: #0aac23;
+  --p7: #9887ef;
+  --p8: #eb6263;
+  --p-autre: #6b778c;
+  --p1-t: #0f1a33;
+  --p2-t: #0f1a33;
+  --p3-t: #0f1a33;
+  --p4-t: #0f1a33;
+  --p5-t: #0f1a33;
+  --p6-t: #0f1a33;
+  --p7-t: #0f1a33;
+  --p8-t: #0f1a33;
+  --p-autre-t: #ffffff;
+  --opt1: #ffffff;
+  --opt2: #9ba7c0;
+  --opt3: #5d6c92;
+}
+
+/* Marque : la couleur du prospect (--marque, lisible sur blanc) porte tout le deck. Les teintes
+   claires en sont dérivées. Les processus se distinguent par leur numéro et leur nom. */
+.diapositive.theme-marque {
+  --marque: #1f5fbf;
+  --marque-claire: color-mix(in srgb, var(--marque) 14%, #ffffff);
+  --marque-moyenne: color-mix(in srgb, var(--marque) 42%, #ffffff);
+  --d-encre: color-mix(in srgb, var(--marque) 14%, #141a22);
+  --d-titre: color-mix(in srgb, var(--marque) 60%, #000000);
+  --d-chiffre: var(--marque);
+  --d-rubrique: color-mix(in srgb, var(--marque) 80%, #000000);
+  --d-discret: color-mix(in srgb, var(--marque) 12%, #4f5763);
+  --d-filet: color-mix(in srgb, var(--marque) 16%, #dfe3e8);
+  --d-piste: color-mix(in srgb, var(--marque) 7%, #f1f3f6);
+  --d-vide: color-mix(in srgb, var(--marque) 10%, #e5e8ed);
+  --d-gain: var(--marque);
+  --d-optimiste: 1;
+  --p1: var(--marque);
+  --p2: var(--marque);
+  --p3: var(--marque);
+  --p4: var(--marque);
+  --p5: var(--marque);
+  --p6: var(--marque);
+  --p7: var(--marque);
+  --p8: var(--marque);
+  --p-autre: var(--marque);
+  --p1-t: #ffffff;
+  --p2-t: #ffffff;
+  --p3-t: #ffffff;
+  --p4-t: #ffffff;
+  --p5-t: #ffffff;
+  --p6-t: #ffffff;
+  --p7-t: #ffffff;
+  --p8-t: #ffffff;
+  --p-autre-t: #ffffff;
+  --opt1: var(--d-encre);
+  --opt2: var(--marque-moyenne);
+  --opt3: color-mix(in srgb, var(--marque) 22%, #ffffff);
+}
+
+/* La couleur d'un processus, d'après son numéro : la même sur toutes les diapositives. */
+.diapositive .p-1 {
+  --c: var(--p1);
+  --c-t: var(--p1-t);
+}
+
+.diapositive .p-2 {
+  --c: var(--p2);
+  --c-t: var(--p2-t);
+}
+
+.diapositive .p-3 {
+  --c: var(--p3);
+  --c-t: var(--p3-t);
+}
+
+.diapositive .p-4 {
+  --c: var(--p4);
+  --c-t: var(--p4-t);
+}
+
+.diapositive .p-5 {
+  --c: var(--p5);
+  --c-t: var(--p5-t);
+}
+
+.diapositive .p-6 {
+  --c: var(--p6);
+  --c-t: var(--p6-t);
+}
+
+.diapositive .p-7 {
+  --c: var(--p7);
+  --c-t: var(--p7-t);
+}
+
+.diapositive .p-8 {
+  --c: var(--p8);
+  --c-t: var(--p8-t);
+}
+
+.diapositive .p-autre {
+  --c: var(--p-autre);
+  --c-t: var(--p-autre-t);
+}
+
+.diapositive .vide {
+  --c: var(--d-vide);
+}
+
+.diapositive .option-1 {
+  --c: var(--opt1);
+}
+
+.diapositive .option-2 {
+  --c: var(--opt2);
+}
+
+.diapositive .option-3 {
+  --c: var(--opt3);
+}
+
+.diapositive :is(span.a-barre, .carre) {
+  background: var(--c);
+}
+
+.diapositive :is(rect.a-barre, rect.a-case) {
+  fill: var(--c);
+}
+
+/* La part optimiste d'une fourchette : la même couleur, en clair. */
+.diapositive .a-barre.optimiste {
+  opacity: var(--d-optimiste);
+}
+
+.diapositive.theme-marque :is(span.a-barre.optimiste, .carre.optimiste) {
+  background: var(--marque-moyenne);
+}
+
+.diapositive.theme-marque rect.a-barre.optimiste {
+  fill: var(--marque-moyenne);
 }
 
 /* Chiffres de même largeur, là où il y a des chiffres : les colonnes s'alignent, et le séparateur
    de milliers reste visible (Inter rapproche sinon le « 1 » de l'espace fine qui le suit). Pas sur
    le texte : Inter élargit aussi le trait d'union des « e-mails ». */
-.diapositive :is(td, .valeur, .chiffre-cle, .tuiles strong, dd, .cout-par-heure, .rang),
-.diapositive .tableau tfoot th {
+.diapositive
+  :is(
+    td,
+    .valeur,
+    .chiffre,
+    .numero,
+    .graduations,
+    .partie,
+    .gain,
+    .legende-du-chiffre,
+    .contexte,
+    .travail-rattrape,
+    small,
+    .sur-trois-ans,
+    .legende .nom
+  ),
+.diapositive svg text,
+.diapositive .tableau tfoot th,
+.diapositive .pied-de-diapositive span:last-child {
   font-variant-numeric: tabular-nums;
 }
 
-.diapositive h1,
-.diapositive h2,
-.diapositive h3,
-.diapositive p,
-.diapositive ul,
-.diapositive ol {
+.diapositive :is(h1, h2, h3, h4, p, ul, ol, dl, dd) {
   margin: 0;
 }
 
-/* Le fil du récit, au-dessus de chaque titre. */
+.diapositive :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+.diapositive svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.diapositive svg text {
+  font-family: inherit;
+}
+
+/* --- Cadre commun : en-tête, contenu, pied de page --- */
+
 .diapositive .rubrique {
-  font-size: 1.25cqw;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent-diapo);
+  color: var(--d-rubrique);
+  font-size: 1.1cqw;
+  font-weight: 650;
+  letter-spacing: 0.02em;
 }
 
 .entete-de-diapositive {
   display: grid;
-  gap: 0.4cqw;
-  margin-bottom: 2cqw;
-  padding-bottom: 1.4cqw;
-  border-bottom: 0.12cqw solid var(--filet);
+  gap: 0.3cqw;
+  margin-bottom: 1.6cqw;
 }
 
-.titre-de-diapositive {
-  font-size: 3cqw;
-  line-height: 1.15;
-  font-weight: 700;
-  color: var(--encre);
+.diapositive .titre-de-diapositive {
+  padding-bottom: 0.9cqw;
+  border-bottom: 0.25cqw solid var(--d-titre);
+  color: var(--d-titre);
+  font-size: 2.7cqw;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
-.titre-de-diapositive .partie {
-  color: var(--gris);
-  font-weight: 400;
+.diapositive .titre-de-diapositive .partie {
+  color: var(--d-discret);
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.diapositive.theme-nuit .titre-de-diapositive {
+  border-bottom-color: var(--d-filet);
+}
+
+/* Marque : un bandeau teinté porte la rubrique et le titre. */
+.diapositive.theme-marque .entete-de-diapositive {
+  margin: -3.6cqw -6.2cqw 1.6cqw;
+  padding: 2.8cqw 6.2cqw 1.4cqw;
+  background: var(--marque-claire);
+}
+
+.diapositive.theme-marque .titre-de-diapositive {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .contenu-de-diapositive {
-  flex: 1;
-  min-height: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 1.6cqw;
+  gap: 1.4cqw;
+  min-height: 0;
 }
 
 .pied-de-diapositive {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  margin-top: 1.2cqw;
-  padding-top: 0.8cqw;
-  border-top: 0.1cqw solid var(--filet);
-  font-size: 1.1cqw;
-  color: var(--gris);
+  margin-top: 1cqw;
+  padding-top: 0.7cqw;
+  border-top: 0.08cqw solid var(--d-filet);
+  color: var(--d-discret);
+  font-size: 0.9cqw;
 }
 
-.diapositive .contexte,
-.diapositive .sous-titre,
-.diapositive .legende,
-.diapositive-titre .date {
-  color: var(--gris);
+.diapositive :is(.contexte, .legende-du-chiffre, .precision) {
+  color: var(--d-discret);
+}
+
+.diapositive .contexte {
+  font-size: 1.3cqw;
+}
+
+.diapositive .contexte b {
+  color: var(--d-titre);
 }
 
 .diapositive .intitule {
-  font-size: 1.3cqw;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--gris);
-  margin-bottom: 1cqw;
+  margin-bottom: 0.8cqw;
+  color: var(--d-discret);
+  font-size: 1.1cqw;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
 }
 
-/* --- Page de titre : une bande à la couleur du prospect, un titre en grand --- */
-
-.diapositive-Titre {
-  padding-left: 9cqw;
-}
-
-.bande-du-titre {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 1.6cqw;
-  background: var(--accent-diapo);
-}
-
-.diapositive-titre {
-  margin: auto 0;
-  display: grid;
-  gap: 1.2cqw;
-}
-
-.diapositive-titre h1 {
-  font-size: 5.2cqw;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  max-width: 75%;
-  margin-bottom: 1.6cqw;
-}
-
-.diapositive-titre .prospect {
-  font-size: 2.8cqw;
-  font-weight: 600;
-  color: var(--accent-diapo);
-}
-
-.diapositive-titre .date {
-  font-size: 1.8cqw;
-}
-
-.diapositive-Titre .logo-du-prospect {
-  position: absolute;
-  top: 4cqw;
-  right: 6cqw;
-  max-height: 8cqw;
-  max-width: 24cqw;
-  object-fit: contain;
-}
-
-/* --- Chiffres clés --- */
-
-.chiffre-cle {
-  font-size: 6.4cqw;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--accent-diapo);
+/* Les chiffres clés : grands, en encre, la légende en dessous. */
+.diapositive .chiffre {
+  display: block;
+  color: var(--d-chiffre);
+  font-size: 4.6cqw;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   line-height: 1.05;
 }
 
-.tuiles {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  grid-auto-flow: column;
-  gap: 2cqw;
-  margin-top: 1.4cqw !important;
+.diapositive .chiffre.moyen {
+  font-size: 3.1cqw;
 }
 
-.tuiles li {
-  padding: 2cqw 2.4cqw;
-  border-radius: 1cqw;
-  background: var(--accent-pale);
-  color: var(--gris);
-  font-size: 1.8cqw;
+.diapositive .chiffre.petit {
+  font-size: 2.2cqw;
+  letter-spacing: -0.02em;
 }
 
-.tuiles strong {
+.diapositive .gain {
+  color: var(--d-gain);
+}
+
+.diapositive .legende-du-chiffre {
   display: block;
-  font-size: 3.4cqw;
-  line-height: 1.1;
-  color: var(--encre);
-  margin-bottom: 0.4cqw;
+  margin-top: 0.4cqw;
+  font-size: 1.25cqw;
 }
 
-/* --- Observation : les outils, puis les tâches --- */
-
-.observation {
-  display: grid;
-  gap: 2.2cqw;
-  min-height: 0;
+/* Le numéro d'un processus, sur sa couleur : proportionné au texte qu'il précède. */
+.diapositive .numero {
+  display: inline-block;
+  flex: none;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding: 0 0.3em;
+  border-radius: 0.3em;
+  background: var(--c);
+  color: var(--c-t);
+  font-size: 0.75em;
+  font-weight: 750;
+  line-height: 1.9em;
+  text-align: center;
+  vertical-align: 0.1em;
 }
 
-/* Un élément de grille prend sinon la largeur de son contenu : les noms longs ne seraient jamais
-   tronqués et sortiraient du cadre. */
-.observation > section {
+/* Un nom de processus : le numéro, puis le nom qui revient à la ligne dans sa colonne. */
+.diapositive .nom-de-processus {
+  display: flex;
+  align-items: center;
+  gap: 0.8cqw;
   min-width: 0;
 }
 
-.etiquettes {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8cqw;
+.diapositive .nom-de-processus .libelle {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.etiquettes li {
-  font-size: 1.5cqw;
-  padding: 0.5cqw 1.2cqw;
-  border: 0.12cqw solid var(--filet);
-  border-radius: 5cqw;
+.diapositive .nom-de-processus small {
+  display: block;
+  margin-top: 0.15cqw;
+  color: var(--d-discret);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+/* Les légendes : une rangée en bloc (pas en flex qui passe à la ligne), noms tronqués. */
+.diapositive .legende {
+  color: var(--d-discret);
+  font-size: 1.05cqw;
+  line-height: 1.5;
+}
+
+.diapositive .legende .entree {
+  display: inline-block;
+  margin-right: 1.6cqw;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+/* Le nom lui-même est la boîte tronquée : rien ne dépasse de la légende, même invisible. */
+.diapositive .legende .entree .nom {
+  display: inline-block;
+  max-width: var(--nom-max, 21cqw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+
+/* Beaucoup de processus : des noms plus courts, pour que la légende tienne en trois lignes. */
+.diapositive-CoutCache .legende:has(.entree:nth-child(5)) {
+  --nom-max: 10.5cqw;
+}
+
+.diapositive-CoutCache .legende .entree {
+  margin-right: 1.2cqw;
+}
+
+/* Le schéma prend la hauteur : sa légende tient sur deux lignes, cinq entrées par ligne. */
+.diapositive-Architecture .legende {
+  font-size: 0.95cqw;
+}
+
+.diapositive-Architecture .legende:has(.entree:nth-child(6)) {
+  --nom-max: 11.6cqw;
+}
+
+.diapositive-Architecture .legende .entree {
+  margin-right: 1.1cqw;
+}
+
+.diapositive .travail-rattrape .numero {
+  margin-right: 0.3cqw;
+}
+
+.diapositive .legende .numero {
+  margin-right: 0.4cqw;
+  font-size: 0.85em;
+  vertical-align: 0;
+}
+
+.diapositive .legende .entree .nom.entier {
+  max-width: none;
+}
+
+.diapositive .sans-coupure {
+  white-space: nowrap;
+}
+
+.diapositive .carre {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5cqw;
+  border-radius: 0.2cqw;
+  vertical-align: -0.12em;
+}
+
+.diapositive .carre.prudent {
+  --c: var(--p1);
+}
+
+.diapositive .carre.optimiste {
+  --c: var(--p1);
+
+  opacity: var(--d-optimiste);
+}
+
+.diapositive .carre.acquis {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.1cqw var(--d-discret);
+}
+
+.diapositive .carre.cadre-ia {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.14cqw var(--d-rubrique);
+}
+
+.diapositive .carre.gains {
+  background: var(--d-gain);
+}
+
+/* --- Listes adaptatives : --n est le nombre de lignes de la page. Peu de lignes : plus hautes, et
+   un texte plus grand. Le nom revient à la ligne dans sa colonne, jamais sous la barre. --- */
+
+.diapositive .lignes {
+  display: grid;
+  gap: clamp(0.35cqw, calc(4.2cqw / var(--n)), 1.8cqw);
+}
+
+.diapositive .ligne {
+  display: grid;
+  /* Des colonnes fixes : toutes les pistes d'une page ont la même longueur, donc la même échelle. */
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr) 11.5em;
+  align-items: center;
+  gap: 2cqw;
+  min-height: clamp(2.6cqw, calc(18cqw / var(--n)), 5.6cqw);
+  font-size: clamp(1.1cqw, calc(8cqw / var(--n)), 1.65cqw);
+  line-height: 1.2;
+}
+
+.diapositive .ligne .valeur {
+  color: var(--d-titre);
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.diapositive .piste {
+  position: relative;
+  display: block;
+  height: clamp(1.3cqw, calc(8cqw / var(--n)), 2.4cqw);
+  border-radius: 0.35cqw;
+  background: var(--d-piste);
+}
+
+.diapositive .piste > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 0.35cqw;
+}
+
+.diapositive .piste > .acquis {
+  box-shadow: inset 0 0 0 0.1cqw var(--d-discret);
+}
+
+/* --- Page de titre --- */
+
+.diapositive-Titre {
+  padding: 0;
+}
+
+.diapositive .surtitre {
+  color: var(--d-rubrique);
+  font-size: 1.4cqw;
+  font-weight: 650;
+}
+
+.diapositive-Titre h1 {
+  color: var(--d-titre);
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.diapositive-Titre .date {
+  color: var(--d-discret);
+  font-size: 1.4cqw;
+}
+
+.diapositive-Titre .logo-du-prospect {
+  max-width: 20cqw;
+  max-height: 7cqw;
+  object-fit: contain;
+}
+
+.titre-atlas {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.2cqw;
+  height: 100%;
+  padding: 4cqw 6.2cqw 4cqw 9cqw;
+}
+
+.titre-atlas h1 {
+  max-width: 62cqw;
+  font-size: 5.6cqw;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.titre-atlas .prospect {
+  color: var(--d-titre);
+  font-size: 2.3cqw;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.titre-atlas .logo-du-prospect {
+  position: absolute;
+  top: 4cqw;
+  right: 6.2cqw;
+}
+
+.titre-atlas .signature {
+  display: grid;
+  gap: 0.8cqw;
+  max-width: 64cqw;
+  margin-top: 2.4cqw;
+}
+
+.titre-nuit {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 7cqw 8cqw 5cqw;
+}
+
+.titre-nuit h1 {
+  max-width: 68cqw;
+  margin-top: 1.2cqw;
+  font-size: 6.2cqw;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+.titre-nuit .logo-du-prospect {
+  position: absolute;
+  top: 4cqw;
+  right: 6cqw;
+  padding: 0.8cqw 1cqw;
+  border-radius: 0.5cqw;
   background: #ffffff;
 }
 
-.etiquettes small {
-  color: var(--gris);
+.titre-nuit .bas {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4cqw;
 }
 
-.liste-a-puces {
-  columns: 2;
-  column-gap: 3cqw;
-  padding-left: 2cqw;
-  font-size: 1.6cqw;
+.titre-nuit .prospect {
+  color: var(--d-titre);
+  font-size: 2.2cqw;
+  font-weight: 650;
+  line-height: 1.2;
 }
 
-.liste-a-puces li::marker {
-  color: var(--accent-diapo);
+.titre-nuit .prospect i {
+  display: inline-block;
+  width: 1.5cqw;
+  height: 1.5cqw;
+  margin-right: 1.1cqw;
+  border-radius: 0.3cqw;
+  background: var(--d-gain);
 }
 
-/* Un nom par ligne, tronqué : un nom très long ne repousse pas la liste hors du cadre. */
-.liste-a-puces li {
+.titre-nuit .date {
+  margin-top: 0.6cqw;
+}
+
+.titre-nuit .potentiel {
+  flex: none;
+  color: var(--d-discret);
+  font-size: 1.3cqw;
+  text-align: right;
+}
+
+.titre-nuit .potentiel span {
+  display: block;
+}
+
+.titre-nuit .potentiel b {
+  display: block;
+  color: var(--d-gain);
+  font-size: 4.2cqw;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* --- Tableaux : en-tête discret, chiffres alignés à droite, total souligné --- */
+.titre-marque {
+  display: flex;
+  height: 100%;
+}
+
+.titre-marque .bloc {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 40%;
+  padding: 6cqw 4.5cqw;
+  background: var(--marque);
+  color: #ffffff;
+}
+
+.titre-marque .cadre-du-logo {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 1cqw 1.4cqw;
+  border-radius: 0.5cqw;
+  background: #ffffff;
+}
+
+.titre-marque .logo-du-prospect {
+  display: block;
+  max-width: 16cqw;
+  max-height: 8cqw;
+}
+
+.titre-marque .prospect {
+  font-size: 2.7cqw;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.titre-marque .bloc .date {
+  margin-top: 0.8cqw;
+  color: #ffffff;
+  font-size: 1.35cqw;
+}
+
+.titre-marque .texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.6cqw;
+  padding: 6cqw 5cqw;
+}
+
+.titre-marque h1 {
+  font-size: 5cqw;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.titre-marque .resume {
+  max-width: 36cqw;
+  color: var(--d-discret);
+  font-size: 1.5cqw;
+}
+
+/* --- Observation : les chiffres et les outils, puis les tâches numérotées --- */
+
+.diapositive .observation {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 3.4cqw;
+  align-items: start;
+}
+
+.diapositive .observation .colonne {
+  display: block;
+  min-width: 0;
+}
+
+.diapositive .chiffres {
+  display: flex;
+  gap: 4cqw;
+  margin-bottom: 2cqw;
+}
+
+.diapositive .outils li {
+  display: inline-block;
+  min-width: 9cqw;
+  margin: 0 0.7cqw 0.7cqw 0;
+  padding: 0.6cqw 1cqw;
+  border-radius: 0.5cqw;
+  background: var(--d-piste);
+  vertical-align: top;
+}
+
+.diapositive .outils b {
+  display: block;
+  color: var(--d-titre);
+  font-size: 1.3cqw;
+}
+
+.diapositive .outils span {
+  display: block;
+  color: var(--d-discret);
+  font-size: 0.95cqw;
+}
+
+.diapositive .liste-de-processus {
+  display: grid;
+  gap: clamp(0.35cqw, calc(6cqw / var(--n)), 1.3cqw);
+  font-size: clamp(1.1cqw, calc(7.5cqw / var(--n)), 1.55cqw);
+  line-height: 1.25;
+}
+
+/* --- Coût caché : les chiffres, puis l'année d'une personne en 52 semaines --- */
+
+.diapositive .cout-cache {
+  display: grid;
+  grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
+  gap: 3.6cqw;
+  align-items: center;
+  /* Centré dans la hauteur, sans la remplir : la réserve du bas reste libre. */
+  margin-block: auto;
+}
+
+.diapositive .cout-cache .colonne {
+  display: grid;
+  gap: 1.8cqw;
+}
+
+.diapositive .cout-cache .chiffre:not(.moyen) {
+  font-size: 5.2cqw;
+}
+
+.diapositive .gaufre {
+  display: block;
+  min-width: 0;
+}
+
+.diapositive .gaufre .phrase {
+  margin-bottom: 1.1cqw;
+  color: var(--d-titre);
+  font-size: 1.55cqw;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.diapositive:not(.theme-marque) .gaufre .une-teinte,
+.diapositive.theme-marque .gaufre .entree.processus {
+  display: none;
+}
+
+.diapositive .gaufre svg {
+  max-height: 17cqw;
+  margin-bottom: 1.1cqw;
+}
+
+/* --- Tableau des processus --- */
 
 .diapositive .tableau {
   width: 100%;
   border-collapse: collapse;
-  font-size: 1.7cqw;
+  font-size: clamp(1.1cqw, calc(5.4cqw / var(--n)), 1.5cqw);
+  line-height: 1.25;
 }
 
 .diapositive .tableau th,
 .diapositive .tableau td {
-  padding: 0.75cqw 1cqw;
-  border-bottom: 0.1cqw solid var(--filet);
+  padding: clamp(0.5cqw, calc(4.8cqw / var(--n)), 1.6cqw) 0
+    clamp(0.5cqw, calc(4.8cqw / var(--n)), 1.6cqw) 1.4cqw;
+  border-bottom: 0.08cqw solid var(--d-filet);
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 30cqw;
+  vertical-align: middle;
+}
+
+.diapositive .tableau :is(th, td):first-child {
+  padding-left: 0;
 }
 
 .diapositive .tableau thead th {
-  font-size: 1.2cqw;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--gris);
-  border-bottom: 0.15cqw solid var(--encre);
+  padding-top: 0;
+  padding-bottom: 0.7cqw;
+  border-bottom: 0.1cqw solid var(--d-titre);
+  color: var(--d-discret);
+  font-size: 1.05cqw;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .diapositive .tableau tbody th {
   font-weight: 500;
 }
 
-.diapositive .tableau-chiffre :is(td, thead th:not(:first-child)) {
+.diapositive .tableau-chiffre :is(td, thead th):not(.colonne-barre, :first-child) {
   text-align: right;
-}
-
-.diapositive .tableau tfoot :is(th, td) {
-  font-weight: 700;
-  border-top: 0.15cqw solid var(--encre);
-  border-bottom: none;
-}
-
-/* --- Schéma d'architecture --- */
-
-.diapositive .schema {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-}
-
-/* Dans le schéma, les tailles sont en unités du viewBox (1000 × 520) : px est mis à l'échelle. */
-.schema .boite {
-  box-sizing: border-box;
-  height: 100%;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  padding: 4px 16px;
-  border: 1.5px solid #c9ced6;
-  border-radius: 8px;
-  background: #ffffff;
-  font-size: 17px;
-  line-height: 1.3;
-  color: #14213d;
-}
-
-.schema .boite p {
-  margin: 0;
-}
-
-.schema .boite-outil {
-  justify-content: center;
-  text-align: center;
-  border-color: #1f5fbf;
-  background: #eaf0fa;
-}
-
-.schema .boite-ia {
-  border-color: #1f5fbf;
-  border-width: 3px;
-}
-
-.schema .detail {
-  color: #5b6472;
-}
-
-.schema .ia {
-  color: #1f5fbf;
-  font-weight: 700;
-}
-
-.schema .lien {
-  stroke: #9aa3b0;
-  stroke-width: 2;
-}
-
-/* --- Niveaux d'automatisation : un badge par niveau --- */
-
-.badge {
-  display: inline-block;
-  padding: 0.3cqw 1cqw;
-  border-radius: 5cqw;
-  font-size: 1.25cqw;
-  font-weight: 600;
   white-space: nowrap;
 }
 
-.badge-complete {
-  background: #e3f1e4;
-  color: #1e5e22;
+.diapositive .tableau .colonne-barre {
+  width: 13cqw;
 }
 
-.badge-assistee {
-  background: var(--accent-pale);
-  color: #17478f;
-}
-
-.badge-notification {
-  background: #eef0f3;
-  color: #4a5260;
-}
-
-.diapositive .niveau {
-  font-size: 2cqw;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 1cqw;
-}
-
-.diapositive .niveau .badge {
-  font-size: 1.6cqw;
-}
-
-.justifications {
-  padding-left: 2.2cqw;
-  font-size: 1.6cqw;
-  display: grid;
-  gap: 0.6cqw;
-}
-
-/* --- Gains attendus : le total en grand, puis une barre par processus --- */
-
-.barres {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 0.6cqw;
-  font-size: 1.6cqw;
-}
-
-/* Sept processus sous le grand chiffre : un gabarit plus compact que les autres. */
-.diapositive-GainsAttendus .chiffre-cle {
-  font-size: 4.6cqw;
-}
-
-.diapositive-GainsAttendus .contenu-de-diapositive {
-  gap: 0.9cqw;
-}
-
-.barres li {
-  display: grid;
-  grid-template-columns: 28% 1fr 20%;
-  align-items: center;
-  gap: 1.5cqw;
-}
-
-.barres .valeur {
-  text-align: right;
-}
-
-.barres .nom,
-.chantiers .nom {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.barres .piste {
+.diapositive .tableau .rail {
   position: relative;
-  height: 1.4cqw;
-  background: #f1f3f6;
-  border-radius: 0.4cqw;
+  display: block;
+  height: 0.9cqw;
+  border-radius: 0.2cqw;
+  background: var(--d-piste);
 }
 
-.barres .barre-basse,
-.barres .barre-haute {
+.diapositive .tableau .rail > span {
   position: absolute;
   top: 0;
   bottom: 0;
-}
-
-.barres .barre-basse {
   left: 0;
-  background: var(--accent-diapo);
-  border-radius: 0.4cqw 0 0 0.4cqw;
+  border-radius: 0.2cqw;
 }
 
-.barres .barre-haute {
-  background: #a9c0e8;
+.diapositive .tableau td.gain {
+  font-weight: 650;
 }
 
-.legende-des-barres {
-  margin-left: 2cqw;
-  font-size: 1.3cqw;
+.diapositive .tableau tfoot :is(th, td) {
+  padding-top: 1cqw;
+  border-top: 0.2cqw solid var(--d-titre);
+  border-bottom: none;
+  color: var(--d-titre);
+  font-weight: 750;
 }
 
-.pastille {
-  display: inline-block;
-  width: 1.2cqw;
-  height: 1.2cqw;
-  margin: 0 0.4cqw 0 1cqw;
-  border-radius: 0.25cqw;
-  vertical-align: -0.1cqw;
-}
+/* --- Architecture : les outils, puis les familles de briques en colonnes --- */
 
-.pastille-basse {
-  background: var(--accent-diapo);
-}
-
-.pastille-haute {
-  background: #a9c0e8;
-}
-
-/* Le travail rattrapé, sous les barres : à part, et plus discret que le gain. */
-.diapositive .travail-rattrape {
-  font-size: 1.5cqw;
-  color: var(--gris);
-  padding-left: 1.2cqw;
-  border-left: 0.3cqw solid var(--vert);
-}
-
-/* --- Feuille de route : rang, chantier, niveau, valeur --- */
-
-.chantiers {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 0;
-}
-
-.chantiers li {
-  display: grid;
-  grid-template-columns: 3.6cqw minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 1.8cqw;
-  padding: 0.55cqw 0;
-  border-bottom: 0.1cqw solid var(--filet);
-  font-size: 1.8cqw;
-}
-
-.chantiers .rang {
-  display: grid;
-  place-items: center;
-  width: 2.8cqw;
-  height: 2.8cqw;
-  border-radius: 50%;
-  background: var(--accent-diapo);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 1.6cqw;
-}
-
-.chantiers .valeur {
-  min-width: 17cqw;
-  text-align: right;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* --- Options d'hébergement : une colonne par option --- */
-
-.options-d-hebergement {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 2cqw;
-}
-
-.options-d-hebergement > li {
+.diapositive .architecture {
   display: flex;
-  flex-direction: column;
-  gap: 0.6cqw;
-  min-width: 0;
-  padding: 1.4cqw 1.6cqw;
-  border: 0.12cqw solid var(--filet);
-  border-top: 0.5cqw solid var(--accent-diapo);
-  border-radius: 0.8cqw;
-  font-size: 1.5cqw;
+  gap: 2cqw;
+  align-items: flex-start;
 }
 
-.options-d-hebergement h3 {
-  font-size: 2cqw;
+.diapositive .familles {
+  display: flex;
+  flex: 1;
+  gap: 1.2cqw;
+  min-width: 0;
+}
+
+.diapositive .famille {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.diapositive .famille.outils-du-client {
+  flex: none;
+  width: 11cqw;
+}
+
+.diapositive .famille h4 {
+  margin-bottom: 0.45cqw;
+  color: var(--d-discret);
+  font-size: 1.05cqw;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.diapositive .brique {
+  display: block;
+  margin-bottom: 0.45cqw;
+  padding: 0.45cqw 0.65cqw;
+  border-radius: 0.45cqw;
+  background: var(--d-piste);
+  color: var(--d-titre);
+  font-size: 1.02cqw;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.diapositive .brique.outil {
+  margin-bottom: 0.45cqw;
+  padding: 0.4cqw 0.65cqw;
+  background: transparent;
+  box-shadow: inset 0 0 0 0.12cqw var(--d-filet);
+}
+
+.diapositive .brique.ia {
+  box-shadow: inset 0 0 0 0.14cqw var(--d-rubrique);
+  color: var(--d-titre);
+  font-weight: 600;
+}
+
+/* Les numéros des processus qui s'en servent : en bloc, pas en flex qui passe à la ligne. */
+/* À la suite du nom quand la place le permet, à la ligne sinon : une ligne de gagnée par brique. */
+.diapositive .qui {
+  display: inline-block;
+  margin: 0.3cqw 0 0 0.3cqw;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.diapositive .famille > .qui {
+  display: block;
+  margin: 0 0 0.6cqw;
+}
+
+.diapositive .qui .numero {
+  min-width: 1.3cqw;
+  height: 1.3cqw;
+  margin: 0 0.25cqw 0.25cqw 0;
+  padding: 0 0.15cqw;
+  font-size: 0.78cqw;
+  line-height: 1.3cqw;
+  vertical-align: top;
+}
+
+/* --- Solution d'un processus : le parcours de la donnée, puis le taux et ses raisons --- */
+
+.diapositive .titre-de-diapositive .nom-de-processus {
+  gap: 1.2cqw;
+}
+
+.diapositive .titre-de-diapositive .numero {
+  font-size: 0.7em;
+}
+
+.diapositive .parcours {
+  display: grid;
+  grid-template-columns: repeat(var(--etapes), minmax(0, 1fr));
+  gap: 1.8cqw;
+}
+
+.diapositive .etape {
+  position: relative;
+  display: block;
+  min-height: 6.4cqw;
+  padding: 0.9cqw 1cqw;
+  border-radius: 0.6cqw;
+  background: var(--d-piste);
+  color: var(--d-titre);
+  font-size: clamp(0.95cqw, calc(9cqw / var(--etapes)), 1.2cqw);
+  font-weight: 600;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+.diapositive .etape.bout {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.12cqw var(--d-filet);
+}
+
+.diapositive .etape small {
+  display: block;
+  margin-top: 0.5cqw;
+  color: var(--d-discret);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+/* La flèche vers l'étape suivante, dans l'espace entre les deux. */
+.diapositive .etape:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  right: -1.6cqw;
+  color: var(--d-discret);
+  font-size: 1.3cqw;
+  font-weight: 400;
+  transform: translateY(-50%);
+}
+
+.diapositive .taux-et-raisons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4cqw;
+  align-items: center;
+  margin-top: 1.2cqw;
+}
+
+.diapositive .taux {
+  display: grid;
+  gap: 1cqw;
+}
+
+.diapositive .taux .legende-du-chiffre {
+  margin: 0;
+}
+
+.diapositive .jauge {
+  max-width: 34cqw;
+}
+
+.diapositive .jauge .piste {
+  fill: var(--d-piste);
+}
+
+.diapositive .raisons {
+  display: grid;
+  gap: 0.8cqw;
+  font-size: 1.25cqw;
+}
+
+.diapositive .raisons b {
+  color: var(--d-titre);
+}
+
+/* --- Gains attendus --- */
+
+.diapositive .total-des-gains .chiffre {
+  display: inline;
+  margin-right: 1.8cqw;
+  font-size: 4cqw;
+}
+
+.diapositive-GainsAttendus .lignes {
+  gap: clamp(0.35cqw, calc(3.5cqw / var(--n)), 1.8cqw);
+}
+
+.diapositive-GainsAttendus .ligne {
+  min-height: clamp(2.4cqw, calc(16cqw / var(--n)), 5.6cqw);
+  font-size: clamp(1.05cqw, calc(6cqw / var(--n)), 1.65cqw);
+}
+
+.diapositive .total-des-gains .legende-du-chiffre {
+  display: inline;
+}
+
+.diapositive .travail-rattrape {
+  padding-top: 0.7cqw;
+  border-top: 0.08cqw solid var(--d-filet);
+  color: var(--d-discret);
+  font-size: 1.05cqw;
+}
+
+.diapositive .travail-rattrape strong {
+  color: var(--d-titre);
+}
+
+/* --- Options d'hébergement : une même échelle en €/h, puis une colonne par option --- */
+
+.diapositive .plages {
+  --n: 4;
+
+  gap: 0.6cqw;
+}
+
+.diapositive .plages .ligne {
+  grid-template-columns: minmax(0, 26%) minmax(0, 1fr) 13em;
+  min-height: 2.4cqw;
+  font-size: 1.25cqw;
+}
+
+.diapositive .nom-d-option {
+  color: var(--d-titre);
+  font-weight: 600;
   line-height: 1.2;
 }
 
-.options-d-hebergement .cout-par-heure {
-  font-size: 2.6cqw;
-  font-weight: 700;
-  color: var(--accent-diapo);
-  line-height: 1.1;
+.diapositive .plages .piste {
+  height: 1.8cqw;
+  border-radius: 0.9cqw;
 }
 
-.options-d-hebergement dl {
+.diapositive .plages .plage {
+  border-radius: 0.9cqw;
+}
+
+.diapositive .plages .axe {
+  min-height: 1.6cqw;
+}
+
+.diapositive .graduations {
+  position: relative;
+  display: block;
+  height: 1.6cqw;
+  border-top: 0.08cqw solid var(--d-filet);
+  color: var(--d-discret);
+  font-size: 0.95cqw;
+}
+
+.diapositive .graduations span {
+  position: absolute;
+  top: 0.3cqw;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.diapositive .graduations span:first-child {
+  transform: none;
+}
+
+.diapositive .graduations span:last-child {
+  transform: translateX(-100%);
+}
+
+.diapositive .options-d-hebergement {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.4cqw 1.2cqw;
-  margin: 0;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3cqw;
 }
 
-.options-d-hebergement dt {
-  color: var(--gris);
+.diapositive .options-d-hebergement > li {
+  display: block;
+  min-width: 0;
+  padding-top: 0.9cqw;
+  border-top: 0.2cqw solid var(--d-titre);
+  font-size: 1.2cqw;
 }
 
-.options-d-hebergement dd {
-  margin: 0;
-  font-weight: 600;
-  text-align: right;
+.diapositive .options-d-hebergement h3 {
+  margin-bottom: 0.5cqw;
+  color: var(--d-titre);
+  font-size: 1.5cqw;
+  line-height: 1.2;
 }
 
-.options-d-hebergement :is(.inclus, .limites) {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2cqw;
-  font-size: 1.3cqw;
+.diapositive .options-d-hebergement .sur-trois-ans {
+  margin-bottom: 0.5cqw;
+  color: var(--d-discret);
 }
 
-.options-d-hebergement .inclus li::before {
-  content: '✓ ';
-  color: var(--vert);
+.diapositive .options-d-hebergement .sur-trois-ans b {
+  color: var(--d-titre);
 }
 
-.options-d-hebergement .limites li::before {
+.diapositive .options-d-hebergement :is(.inclus, .limites) li {
+  line-height: 1.35;
+}
+
+.diapositive .options-d-hebergement .inclus li::before {
+  content: '+ ';
+  color: var(--d-gain);
+  font-weight: 700;
+}
+
+.diapositive .options-d-hebergement .limites li {
+  color: var(--d-discret);
+}
+
+.diapositive .options-d-hebergement .limites li::before {
   content: '– ';
 }
 
-.options-d-hebergement .limites {
-  color: var(--gris);
+/* Trois options côte à côte : le gabarit serré. */
+.diapositive .options-d-hebergement:has(> li:nth-child(3)) > li {
+  font-size: 1.1cqw;
 }
 
-/* --- Lancement, aperçu, diffusion --- */
+.diapositive .options-d-hebergement:has(> li:nth-child(3)) h3 {
+  font-size: 1.3cqw;
+}
+
+/* --- Rentabilité : les chiffres, puis les courbes cumulées --- */
+
+.diapositive .rentabilite {
+  display: grid;
+  grid-template-columns: minmax(0, 27%) minmax(0, 1fr);
+  gap: 3cqw;
+  align-items: center;
+}
+
+.diapositive .rentabilite .colonne {
+  display: grid;
+  gap: 1.6cqw;
+}
+
+.diapositive .rentabilite .precision {
+  font-size: 1.05cqw;
+}
+
+.diapositive .rentabilite .legende .entree {
+  white-space: normal;
+}
+
+.diapositive .rentabilite .legende .entree .nom {
+  display: inline;
+}
+
+.diapositive .rentabilite svg {
+  max-height: 24cqw;
+  margin-bottom: 0.8cqw;
+}
+
+.diapositive .rentabilite svg .grille {
+  stroke: var(--d-filet);
+  stroke-width: 1;
+}
+
+.diapositive .rentabilite svg .graduation {
+  fill: var(--d-discret);
+  font-size: 14px;
+}
+
+.diapositive .rentabilite svg .etiquette {
+  fill: var(--d-encre);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.diapositive .rentabilite svg .gains {
+  stroke: var(--d-gain);
+  stroke-linecap: round;
+  stroke-width: 3.5;
+}
+
+.diapositive .rentabilite svg .cout {
+  stroke: var(--c);
+  stroke-width: 3;
+}
+
+.diapositive .rentabilite svg .rembourse {
+  fill: var(--d-gain);
+  stroke: var(--d-fond);
+  stroke-width: 3;
+}
+
+/* --- Feuille de route : la part acquise en contour, puis l'apport de l'étape --- */
+
+.diapositive-FeuilleDeRoute .ligne {
+  grid-template-columns: minmax(0, 50%) minmax(0, 1fr) 6.5em;
+  font-size: clamp(1.05cqw, calc(6.4cqw / var(--n)), 1.6cqw);
+}
+
+.diapositive-FeuilleDeRoute .ligne .libelle {
+  color: var(--d-titre);
+  font-weight: 650;
+}
+
+/* --- Par où commencer --- */
+
+.diapositive .par-ou-commencer {
+  display: grid;
+  gap: 2.2cqw;
+  margin-block: auto;
+}
+
+.diapositive .par-ou-commencer .grand {
+  max-width: 72cqw;
+  color: var(--d-titre);
+  font-size: 3.8cqw;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.diapositive .par-ou-commencer .grand.long {
+  font-size: 2.6cqw;
+}
+
+.diapositive .par-ou-commencer .grand .numero {
+  font-size: 0.55em;
+  vertical-align: 0.35em;
+}
+
+.diapositive .trois-etapes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.4cqw;
+  counter-reset: etape;
+}
+
+.diapositive .trois-etapes li {
+  display: block;
+  padding-top: 1.1cqw;
+  border-top: 0.25cqw solid var(--d-titre);
+  font-size: 1.3cqw;
+  counter-increment: etape;
+}
+
+.diapositive .trois-etapes li::before {
+  content: counter(etape);
+  display: block;
+  margin-bottom: 0.5cqw;
+  color: var(--d-rubrique);
+  font-size: 2.4cqw;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.diapositive .trois-etapes b {
+  display: block;
+  margin-bottom: 0.3cqw;
+  color: var(--d-titre);
+  font-size: 1.5cqw;
+}
+
+/* --- Hypothèses : le calendrier, puis de quoi refaire chaque calcul --- */
+
+.diapositive .calendrier {
+  display: flex;
+  gap: 4cqw;
+}
+
+.diapositive-Hypotheses .tableau td {
+  white-space: nowrap;
+}
+
+.diapositive-Hypotheses .tableau :is(th, td) {
+  padding-block: clamp(0.4cqw, calc(3.4cqw / var(--n)), 1.4cqw);
+}
+
+.diapositive-Hypotheses .calendrier .chiffre.petit {
+  font-size: 1.8cqw;
+}
+
+.diapositive-Hypotheses .tableau tbody th {
+  width: 34%;
+}
+
+.diapositive .cout-horaire small {
+  display: block;
+  color: var(--d-discret);
+  font-size: 0.8em;
+}
+
+/* --- Apparition animée, en diffusion seulement : les barres poussent, la courbe se trace, en
+   moins d'une seconde. Jamais dans les miniatures ni dans le PDF, et rien du tout si le système
+   demande moins de mouvement. --- */
+
+@keyframes pousse {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes trace {
+  from {
+    stroke-dashoffset: var(--longueur);
+  }
+}
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+    transform: translateY(0.6cqw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene .a-barre {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: pousse 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(min(var(--i, 0), 6) * 40ms + 100ms);
+  }
+
+  .scene .a-trace {
+    animation: trace 0.8s ease-out both;
+    animation-delay: 100ms;
+    stroke-dasharray: var(--longueur);
+  }
+
+  .scene .a-case {
+    animation: apparait 0.3s ease-out both;
+    animation-delay: calc(var(--i, 0) * 8ms + 50ms);
+  }
+
+  .scene .a-bloc {
+    animation: apparait 0.4s ease-out both;
+    animation-delay: calc(min(var(--i, 0), 8) * 50ms + 50ms);
+  }
+}
+
+/* ============================================================================================
+   Lancement, aperçu, diffusion
+   ============================================================================================ */
 
 .presentation {
-  max-width: 1400px;
+  max-width: 1480px;
 }
 
 .presentation h1 .discret {
   color: var(--discret);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ecran-de-lancement {
   display: grid;
-  gap: 20px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 16px 40px;
+  align-items: start;
 }
 
-.reglages,
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: end;
+.ecran-de-lancement > :is(.lien-retour, h1) {
+  grid-column: 1 / -1;
+}
+
+.ecran-de-lancement > h1 {
+  margin-bottom: 12px;
+}
+
+.commandes {
+  position: sticky;
+  top: calc(var(--hauteur-de-barre) + 24px);
+  grid-column: 1;
+  display: grid;
+  gap: 28px;
 }
 
 .reglages {
-  padding: 16px 20px;
-  border: 1px solid var(--bordure);
-  border-radius: 10px;
-  background: var(--surface);
+  display: grid;
+  gap: 18px;
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.actions button {
+  width: 100%;
+}
+
+.actions button.principal {
+  min-height: 52px;
+  font-size: 1rem;
 }
 
 .apercu {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 16px;
+  grid-column: 2;
+  grid-row: 3;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 24px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: diapositive;
+}
+
+@media (max-width: 1000px) {
+  .ecran-de-lancement {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .commandes,
+  .apercu {
+    position: static;
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* Le numéro de la diapositive, sous sa miniature. */
+.apercu > li {
+  counter-increment: diapositive;
+}
+
+.apercu > li::after {
+  content: counter(diapositive);
+  display: block;
+  margin-top: 6px;
+  color: var(--discret);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .miniature {
   display: block;
   width: 100%;
+  min-height: 0;
   padding: 0;
-  border: 2px solid transparent;
-  border-radius: 8px;
   overflow: hidden;
-  background: none;
-  box-shadow: 0 1px 3px rgb(20 33 61 / 15%);
+  border: 1px solid var(--bordure-forte);
+  background: #ffffff;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
 }
 
 .miniature:hover {
-  box-shadow: 0 4px 12px rgb(20 33 61 / 20%);
+  border-color: var(--accent);
+  background: #ffffff;
 }
 
 .miniature[aria-current='true'] {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .scene {
@@ -1071,29 +2775,16 @@ label.interrupteur {
 
 .compteur {
   position: absolute;
-  right: 16px;
-  bottom: 8px;
-  color: #8a8f98;
-  font-size: 14px;
+  right: 20px;
+  bottom: 12px;
+  color: #aab2c0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
-/* --- Saisie des options --- */
-
-textarea {
-  font: inherit;
-  padding: 6px 8px;
-  border: 1px solid var(--bordure);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--texte);
-  resize: vertical;
-}
-
-.formulaire-des-options .chiffrage {
-  font-weight: 600;
-}
-
-/* --- Vue présentateur : la diapositive affichée, la suivante, le temps et les notes --- */
+/* ============================================================================================
+   Vue présentateur : la diapositive affichée, la suivante, le temps et les notes
+   ============================================================================================ */
 
 .presentateur {
   max-width: 1600px;
@@ -1101,54 +2792,72 @@ textarea {
 
 .entete-du-presentateur {
   display: flex;
-  gap: 32px;
   align-items: center;
-  font-size: 1.3em;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--filet);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.entete-du-presentateur p:first-child {
+  flex: 1;
 }
 
 .entete-du-presentateur [role='timer'] {
-  font-size: 1.6em;
-  font-weight: 700;
+  font-size: 2rem;
   font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .vues {
   display: grid;
   grid-template-columns: 2fr 1fr;
-  gap: 24px;
+  gap: 32px;
   align-items: start;
 }
 
-.vues .intitule {
-  margin: 0 0 8px;
-  font-size: 0.8em;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* Les titres des deux vues : pas ceux des diapositives, qui portent la même classe. */
+.vues > section > .intitule {
+  margin: 0 0 10px;
   color: var(--discret);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .vues .toile {
-  box-shadow: 0 1px 4px rgb(20 33 61 / 20%);
+  overflow: hidden;
+  border: 1px solid var(--bordure-forte);
 }
 
 .notes {
-  margin-top: 24px;
-  padding: 16px 20px;
-  border: 1px solid var(--bordure);
-  border-radius: 10px;
-  background: var(--surface);
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--filet);
 }
 
 .notes h2 {
-  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.notes ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
 }
 
 .notes li {
-  margin-bottom: 8px;
-  font-size: 1.2em;
+  font-size: 1.25rem;
+  line-height: 1.45;
 }
 
-/* --- Impression : l'export PDF, une diapositive par page --- */
+/* ============================================================================================
+   Impression : l'export PDF, une diapositive par page
+   ============================================================================================ */
 
 .impression {
   display: none;

@@ -120,14 +120,11 @@ export const ChampTexte = ({
   valeur,
   modifier,
   erreur,
-  suggestions,
 }: {
   readonly libelle: string;
   readonly valeur: string;
   readonly modifier: (valeur: string) => void;
   readonly erreur?: string | undefined;
-  /** Complétion : par exemple les outils déjà cités pendant l'entretien. */
-  readonly suggestions?: readonly string[];
 }) => {
   const id = useId();
   return (
@@ -136,20 +133,14 @@ export const ChampTexte = ({
       <input
         id={`${id}-champ`}
         value={valeur}
-        list={suggestions === undefined ? undefined : `${id}-suggestions`}
+        // Pas de complétion du navigateur : son menu ne se stylise pas et masque les champs voisins.
+        autoComplete="off"
         aria-invalid={erreur !== undefined}
         aria-describedby={erreur === undefined ? undefined : id}
         onChange={(evenement) => {
           modifier(evenement.target.value);
         }}
       />
-      {suggestions !== undefined && (
-        <datalist id={`${id}-suggestions`}>
-          {suggestions.map((suggestion) => (
-            <option key={suggestion} value={suggestion} />
-          ))}
-        </datalist>
-      )}
       <Erreur id={id} message={erreur} />
     </div>
   );
@@ -188,15 +179,19 @@ export const ChampDeChoix = <V extends string>({
   </label>
 );
 
+/** Une rubrique du formulaire, avec en option une ligne qui dit ce qu'on y demande. */
 export const Section = ({
   titre,
+  indication,
   children,
 }: {
   readonly titre: string;
+  readonly indication?: string;
   readonly children: ReactNode;
 }) => (
   <fieldset className="section">
     <legend>{titre}</legend>
+    {indication !== undefined && <p className="indication">{indication}</p>}
     {children}
   </fieldset>
 );

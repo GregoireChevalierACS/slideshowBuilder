@@ -39,7 +39,9 @@ export const Parametres = () => {
 
   return (
     <main className="parametres">
-      <a href={lienVers({ ecran: 'accueil' })}>← Diagnostics</a>
+      <a className="lien-retour" href={lienVers({ ecran: 'accueil' })}>
+        ← Diagnostics
+      </a>
       <h1>Paramètres</h1>
       <h2>Raccourcis clavier</h2>
       <table>

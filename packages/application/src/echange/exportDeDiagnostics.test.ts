@@ -26,10 +26,11 @@ const unHistorique = (id: string, ...saisies: SaisieDeDiagnostic[]) => {
   };
 };
 
-const unExport = (diagnostics: readonly unknown[]) => ({
+const unExport = (diagnostics: readonly unknown[], logos: Record<string, string> = {}) => ({
   format: 'slideshow-builder/diagnostics',
-  versionDuFormat: 5,
+  versionDuFormat: 6,
   exporteLe: '2026-10-30',
+  logos,
   diagnostics,
 });
 
@@ -101,6 +102,97 @@ describe('export de diagnostics', () => {
     expect(lireUnExport(JSON.parse(JSON.stringify(exporte))).ok).toBe(true);
   });
 
+  describe('logos', () => {
+    const LOGO = 'data:image/png;base64,AQID';
+    const AUTRE = 'data:image/webp;base64,BAUG';
+    const avecLogo = (logo: string, couleur?: string) =>
+      uneSaisieDeDiagnostic({ theme: { ...(couleur === undefined ? {} : { couleur }), logo } });
+
+    it('écrit chaque logo une seule fois, que désignent toutes les versions qui le portent', () => {
+      const exporte = decrireUnExport(le('2026-10-30'), [
+        unHistorique('a', avecLogo(LOGO), avecLogo(LOGO, '#123456'), uneSaisieDeDiagnostic()),
+        unHistorique('b', avecLogo(AUTRE), avecLogo(LOGO)),
+      ]);
+
+      expect(exporte.logos).toStrictEqual({ 'logo-1': LOGO, 'logo-2': AUTRE });
+      expect(exporte.diagnostics.map((d) => d.versions.map((v) => v.logo))).toStrictEqual([
+        ['logo-1', 'logo-1', undefined],
+        ['logo-2', 'logo-1'],
+      ]);
+      // La saisie ne recopie plus le logo ; la couleur reste à sa place.
+      expect(exporte.diagnostics[0]?.versions.map((v) => v.saisie.theme)).toStrictEqual([
+        undefined,
+        { couleur: '#123456' },
+        undefined,
+      ]);
+      expect(JSON.stringify(exporte).split(LOGO)).toHaveLength(2);
+    });
+
+    it('rend à chaque version son logo à la relecture', () => {
+      const exporte = decrireUnExport(le('2026-10-30'), [
+        unHistorique('a', avecLogo(LOGO), avecLogo(LOGO, '#123456')),
+      ]);
+
+      const relu = lireUnExport(JSON.parse(JSON.stringify(exporte)));
+
+      expect(
+        relu.ok &&
+          relu.value[0]?.historique.map((d) => [d.theme.logo?.urlDeDonnees, d.theme.couleur?.hex]),
+      ).toStrictEqual([
+        [LOGO, undefined],
+        [LOGO, '#123456'],
+      ]);
+    });
+
+    it('lit encore un logo recopié dans la saisie (format 5)', () => {
+      const lu = lireUnExport({
+        format: 'slideshow-builder/diagnostics',
+        versionDuFormat: 5,
+        exporteLe: '2026-10-30',
+        diagnostics: [{ id: 'a', versions: [uneVersion(1, avecLogo(LOGO))] }],
+      });
+
+      expect(lu.ok && lu.value[0]?.historique[0]?.theme.logo?.urlDeDonnees).toBe(LOGO);
+    });
+
+    it.each([
+      [
+        'désigne un logo absent du fichier',
+        unExport([{ id: 'a', versions: [{ ...uneVersion(1), logo: 'logo-9' }] }]),
+        'Logo « logo-9 » absent',
+      ],
+      [
+        'porte un logo à la fois dans la saisie et désigné',
+        unExport([{ id: 'a', versions: [{ ...uneVersion(1, avecLogo(LOGO)), logo: 'logo-1' }] }], {
+          'logo-1': LOGO,
+        }),
+        'Logo à la fois dans la saisie et désigné',
+      ],
+    ])('refuse un fichier qui %s', (_, brut, message) => {
+      expect(lireUnExport(brut)).toStrictEqual({
+        ok: false,
+        error: {
+          kind: 'StructureDExportInvalide',
+          erreurs: [{ chemin: 'diagnostics.0.versions.0.logo', message }],
+        },
+      });
+    });
+
+    it('refuse un logo désigné que le domaine refuse, en désignant la version', () => {
+      const lu = lireUnExport(
+        unExport([{ id: 'a', versions: [{ ...uneVersion(1), logo: 'logo-1' }] }], {
+          'logo-1': 'data:image/svg+xml;base64,AQID',
+        }),
+      );
+
+      expect(lu.ok || lu.error).toMatchObject({
+        kind: 'SaisieInvalide',
+        champ: 'diagnostics[0].versions[0].saisie.theme.logo',
+        erreur: { kind: 'FormatDeLogoRefuse' },
+      });
+    });
+  });
+
   describe('refuse un fichier entier', () => {
     it.each([
       ['un tableau', []],
@@ -111,9 +203,9 @@ describe('export de diagnostics', () => {
     });
 
     it('exporté par une version plus récente de l’application', () => {
-      expect(lireUnExport({ ...unExport([]), versionDuFormat: 6 })).toStrictEqual({
+      expect(lireUnExport({ ...unExport([]), versionDuFormat: 7 })).toStrictEqual({
         ok: false,
-        error: { kind: 'FormatTropRecent', versionDuFormat: 6 },
+        error: { kind: 'FormatTropRecent', versionDuFormat: 7 },
       });
     });
 

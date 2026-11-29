@@ -85,6 +85,59 @@ describe('Entretien', () => {
     expect(lien).toHaveAttribute('download');
   });
 
+  describe('Présenter', () => {
+    const PRESENTATION = '#/diagnostics/d/presentation?public=dirigeant&duree=complete&theme=atlas';
+    const presenter = () => screen.getByRole('link', { name: 'Présenter ▸' });
+    const afficherSansMinuterie = async (client: ClientDeLApi) => {
+      render(
+        <FournisseurDeRaccourcis stockage={undefined}>
+          <Entretien client={client} id="d" delai={60_000} />
+        </FournisseurDeRaccourcis>,
+      );
+      await screen.findByRole('heading', { name: 'Négoce Durand' });
+    };
+
+    it('enregistre la dernière frappe avant d’ouvrir la présentation', async () => {
+      window.location.hash = '';
+      const { client, etat } = unFauxServeur();
+      await afficherSansMinuterie(client);
+      expect(presenter()).toHaveAttribute('href', PRESENTATION);
+
+      await userEvent.clear(screen.getByLabelText('Nom du processus'));
+      await userEvent.type(screen.getByLabelText('Nom du processus'), 'Relances');
+      await userEvent.click(presenter());
+
+      await waitFor(() => {
+        expect(window.location.hash).toBe(PRESENTATION);
+      });
+      expect(etat.saisie.processus[0]?.nom).toBe('Relances');
+    });
+
+    it('reste sur l’entretien si la dernière frappe ne peut pas être enregistrée', async () => {
+      window.location.hash = '';
+      const { client } = unFauxServeur();
+      vi.mocked(client.reviserUnDiagnostic).mockResolvedValue(err({ kind: 'Injoignable' }));
+      await afficherSansMinuterie(client);
+
+      await userEvent.type(screen.getByLabelText('Nom du processus'), '!');
+      await userEvent.click(presenter());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Non enregistré.*ne répond pas/);
+      expect(window.location.hash).toBe('');
+    });
+
+    it('laisse le navigateur ouvrir la présentation dans un autre onglet', async () => {
+      const { client } = unFauxServeur();
+      await afficherSansMinuterie(client);
+
+      // `fireEvent` rend `false` si l'action par défaut du navigateur a été empêchée.
+      expect(fireEvent.click(presenter(), { ctrlKey: true })).toBe(true);
+      expect(fireEvent.click(presenter(), { metaKey: true })).toBe(true);
+      expect(fireEvent.click(presenter(), { shiftKey: true })).toBe(true);
+      expect(client.reviserUnDiagnostic).not.toHaveBeenCalled();
+    });
+  });
+
   it('crée un processus au clavier à partir d’un modèle, puis l’enregistre', async () => {
     const { client, etat } = unFauxServeur();
     await afficher(client);
@@ -113,6 +166,67 @@ describe('Entretien', () => {
       'Saisie des factures fournisseurs',
       'Relances des impayés',
     ]);
+  });
+
+  it('reprend d’un clic un outil déjà cité, avec sa catégorie et son accès', async () => {
+    await afficher(unFauxServeur().client);
+    await userEvent.keyboard('{Alt>}n{/Alt}');
+    const cites = within(
+      screen.getByRole('toolbar', { name: 'Reprendre un outil déjà cité (outil source)' }),
+    );
+    expect(cites.getAllByRole('button').map((b) => b.textContent)).toStrictEqual([
+      'Outlook',
+      'Pennylane',
+    ]);
+
+    await userEvent.click(cites.getByRole('button', { name: 'Pennylane' }));
+
+    expect(screen.getByLabelText('Outil source')).toHaveValue('Pennylane');
+    expect(screen.getByLabelText('Catégorie (outil source)')).toHaveValue('comptabilite');
+    expect(screen.getByLabelText('Accès (outil source)')).toHaveValue('api');
+    expect(cites.getByRole('button', { name: 'Pennylane' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(cites.getByRole('button', { name: 'Outlook' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('parcourt les outils déjà cités aux flèches, en un seul arrêt de tabulation', async () => {
+    await afficher(unFauxServeur().client);
+    await userEvent.keyboard('{Alt>}n{/Alt}');
+    const barre = screen.getByRole('toolbar', {
+      name: 'Reprendre un outil déjà cité (outil cible)',
+    });
+    const outlook = within(barre).getByRole('button', { name: 'Outlook' });
+    const pennylane = within(barre).getByRole('button', { name: 'Pennylane' });
+    expect(outlook).toHaveAttribute('tabindex', '0');
+    expect(pennylane).toHaveAttribute('tabindex', '-1');
+
+    outlook.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(pennylane).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}{Home}');
+    expect(outlook).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}{End}');
+    expect(pennylane).toHaveFocus();
+    expect(pennylane).toHaveAttribute('tabindex', '0');
+    await userEvent.keyboard('a{Enter}');
+
+    expect(screen.getByLabelText('Outil cible')).toHaveValue('Pennylane');
+  });
+
+  it('ne propose aucun outil tant qu’aucun n’a été cité ailleurs', async () => {
+    await afficher(unFauxServeur(uneSaisieDeDiagnostic({ processus: [] })).client);
+
+    await userEvent.keyboard('{Alt>}n{/Alt}');
+    await userEvent.type(screen.getByLabelText('Outil source'), 'Sellsy');
+
+    expect(screen.queryByRole('toolbar', { name: /outil source/ })).not.toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('toolbar', { name: 'Reprendre un outil déjà cité (outil cible)' }),
+      ).getByRole('button', { name: 'Sellsy' }),
+    ).toBeInTheDocument();
   });
 
   it('passe d’un processus à l’autre au clavier', async () => {
@@ -456,6 +570,30 @@ describe('Entretien', () => {
     expect(await formulaire.findByRole('alert')).toHaveTextContent('Une image PNG, JPEG ou WebP.');
     // Pas d'aperçu tant que la saisie est refusée.
     expect(formulaire.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('refuse un logo bien trop lourd sans le lire, puis en accepte un autre', async () => {
+    const { client, etat } = unFauxServeur();
+    await afficher(client);
+    await userEvent.click(screen.getByRole('button', { name: 'Thème de la présentation' }));
+    const formulaire = within(screen.getByRole('form', { name: 'Thème de la présentation' }));
+    const champ = formulaire.getByLabelText('Logo (PNG, JPEG ou WebP)');
+    const lourd = new File([new Uint8Array(1)], 'logo.png', { type: 'image/png' });
+    Object.defineProperty(lourd, 'size', { value: 10 * 1024 * 1024 });
+    const lire = vi.spyOn(lourd, 'arrayBuffer');
+
+    fireEvent.change(champ, { target: { files: [lourd] } });
+
+    expect(await formulaire.findByRole('alert')).toHaveTextContent('Logo trop lourd');
+    expect(lire).not.toHaveBeenCalled();
+
+    fireEvent.change(champ, {
+      target: { files: [new File([new Uint8Array([1, 2, 3])], 'logo.png', { type: 'image/png' })] },
+    });
+    await waitFor(() => {
+      expect(etat.saisie.theme).toMatchObject({ logo: 'data:image/png;base64,AQID' });
+    });
+    expect(formulaire.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('compare des options d’hébergement, chiffrées en direct', async () => {

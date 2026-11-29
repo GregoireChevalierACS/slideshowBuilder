@@ -53,7 +53,7 @@ export const Sauvegarde = ({
 
   return (
     <section className="sauvegarde" aria-label="Sauvegarde">
-      <a href={urlDeLExport()} download>
+      <a className="bouton" href={urlDeLExport()} download>
         Tout exporter
       </a>
       <label className="bouton">

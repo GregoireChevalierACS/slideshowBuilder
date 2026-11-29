@@ -1,10 +1,13 @@
 import type { DureeDePresentation, PublicVise } from '@slideshow/domain';
 import { useEffect, useState } from 'react';
+import { THEMES_DU_DECK, type ThemeDuDeck } from './presentation/themes.js';
 
 /** Ce qui détermine le deck présenté. Sans version : la dernière enregistrée. */
 export interface ReglagesDePresentation {
   readonly public: PublicVise;
   readonly duree: DureeDePresentation;
+  /** L'habillage du deck : la vue présentateur et le PDF suivent le même. */
+  readonly theme: ThemeDuDeck;
   readonly version?: number;
 }
 
@@ -25,6 +28,7 @@ export type Route =
 
 const PUBLICS: readonly PublicVise[] = ['dirigeant', 'technique'];
 const DUREES: readonly DureeDePresentation[] = ['courte', 'complete'];
+const THEMES: readonly ThemeDuDeck[] = THEMES_DU_DECK.map(([theme]) => theme);
 
 const parmi = <V extends string>(choix: readonly V[], valeur: string | null, defaut: V): V =>
   choix.find((c) => c === valeur) ?? defaut;
@@ -36,16 +40,27 @@ const lireLesReglages = (requete: string): ReglagesDePresentation => {
   return {
     public: parmi(PUBLICS, parametres.get('public'), 'dirigeant'),
     duree: parmi(DUREES, parametres.get('duree'), 'complete'),
+    theme: parmi(THEMES, parametres.get('theme'), 'atlas'),
     ...(Number.isInteger(version) && version >= 1 ? { version } : {}),
   };
 };
 
-const ecrireLesReglages = ({ public: publicVise, duree, version }: ReglagesDePresentation) =>
+const ecrireLesReglages = ({ public: publicVise, duree, theme, version }: ReglagesDePresentation) =>
   new URLSearchParams({
     public: publicVise,
     duree,
+    theme,
     ...(version === undefined ? {} : { version: String(version) }),
   }).toString();
+
+/** Une ancre tapée ou collée à la main peut être mal encodée (« %E0 ») : elle mène à l'accueil. */
+const decoder = (texte: string): string | undefined => {
+  try {
+    return decodeURIComponent(texte);
+  } catch {
+    return undefined;
+  }
+};
 
 /** Navigation par l'ancre de l'URL : aucun routeur à configurer côté serveur. */
 export const lireLaRoute = (ancre: string): Route => {
@@ -53,8 +68,8 @@ export const lireLaRoute = (ancre: string): Route => {
   if (chemin === '/parametres') return { ecran: 'parametres' };
   const [, id, ecran] =
     /^\/diagnostics\/([^/]+)(?:\/(presentation|presentateur))?$/.exec(chemin) ?? [];
-  if (id === undefined) return { ecran: 'accueil' };
-  const identifiant = decodeURIComponent(id);
+  const identifiant = id === undefined ? undefined : decoder(id);
+  if (identifiant === undefined) return { ecran: 'accueil' };
   if (ecran === undefined) return { ecran: 'entretien', id: identifiant };
   return {
     ecran: ecran === 'presentation' ? 'presentation' : 'presentateur',

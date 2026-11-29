@@ -5,6 +5,7 @@ import { ChampDeChoix } from '../entretien/champs.js';
 import { lienVers, naviguer, type ReglagesDePresentation } from '../navigation.js';
 import { ouvrirLeCanal, type Canal, type OuvrirUnCanal } from '../presentation/canal.js';
 import { DiapositiveAffichee } from '../presentation/Diapositive.js';
+import { THEMES_DU_DECK } from '../presentation/themes.js';
 import { useDeck } from '../presentation/useDeck.js';
 
 const PUBLICS: readonly (readonly [PublicVise, string])[] = [
@@ -38,8 +39,12 @@ export const Presentation = ({
   const canal = useRef<Canal>(undefined);
   const pageCourante = useRef(courante);
 
+  const derniere = Math.max(0, nombre - 1);
+  // Un deck plus court (durée, version) ou une demande hors bornes : on se recale sur la dernière.
+  if (courante > derniere) setCourante(derniere);
+
   const aller = (numero: number) => {
-    setCourante(Math.min(Math.max(0, numero), Math.max(0, nombre - 1)));
+    setCourante(Math.min(Math.max(0, numero), derniere));
   };
 
   // La vue présentateur suit l'écran : chaque changement de page lui est annoncé.
@@ -104,7 +109,9 @@ export const Presentation = ({
   if (deck.etat === 'erreur') {
     return (
       <main className="presentation">
-        <a href={lienVers({ ecran: 'entretien', id })}>← Retour à l’entretien</a>
+        <a className="lien-retour" href={lienVers({ ecran: 'entretien', id })}>
+          ← Retour à l’entretien
+        </a>
         <p role="alert">{deck.message}</p>
       </main>
     );
@@ -112,82 +119,95 @@ export const Presentation = ({
 
   const versions = Array.from({ length: deck.derniereVersion }, (_, i) => deck.derniereVersion - i);
   const pied = (numero: number) => ({ prospect: deck.prospect, numero: numero + 1, total: nombre });
+  const apparence = { theme: reglages.theme, couleurDuProspect: deck.couleurDuProspect };
 
   return (
     <main className="presentation">
       <div className="ecran-de-lancement">
-        <a href={lienVers({ ecran: 'entretien', id })}>← Retour à l’entretien</a>
+        <a className="lien-retour" href={lienVers({ ecran: 'entretien', id })}>
+          ← Retour à l’entretien
+        </a>
         <h1>
           Présenter <span className="discret">: {deck.prospect}</span>
         </h1>
-        <div className="reglages">
-          <ChampDeChoix
-            libelle="Public"
-            valeur={reglages.public}
-            choix={PUBLICS}
-            modifier={(publicVise) => {
-              regler({ public: publicVise });
-            }}
-          />
-          <ChampDeChoix
-            libelle="Durée"
-            valeur={reglages.duree}
-            choix={DUREES}
-            modifier={(duree) => {
-              regler({ duree });
-            }}
-          />
-          <ChampDeChoix
-            libelle="Version"
-            valeur={String(deck.version)}
-            choix={versions.map(
-              (v) =>
-                [
-                  String(v),
-                  v === deck.derniereVersion ? `${String(v)} (dernière)` : String(v),
-                ] as const,
-            )}
-            modifier={(version) => {
-              regler({ version: Number(version) });
-            }}
-          />
-        </div>
-        <div className="actions">
-          <button
-            type="button"
-            className="principal"
-            // L'écran s'ouvre pour présenter : Entrée lance aussitôt.
-            autoFocus
-            onClick={() => {
-              diffuser(courante);
-            }}
-          >
-            Présenter en plein écran
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              window.open(
-                lienVers({
-                  ecran: 'presentateur',
-                  id,
-                  reglages: { ...reglages, version: deck.version },
-                }),
-                'slideshow-presentateur',
-                'popup',
-              );
-            }}
-          >
-            Ouvrir la vue présentateur
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              window.print();
-            }}
-          >
-            Exporter en PDF
-          </button>
+        <div className="commandes">
+          <div className="reglages">
+            <ChampDeChoix
+              libelle="Public"
+              valeur={reglages.public}
+              choix={PUBLICS}
+              modifier={(publicVise) => {
+                regler({ public: publicVise });
+              }}
+            />
+            <ChampDeChoix
+              libelle="Durée"
+              valeur={reglages.duree}
+              choix={DUREES}
+              modifier={(duree) => {
+                regler({ duree });
+              }}
+            />
+            <ChampDeChoix
+              libelle="Thème"
+              valeur={reglages.theme}
+              choix={THEMES_DU_DECK}
+              modifier={(theme) => {
+                regler({ theme });
+              }}
+            />
+            <ChampDeChoix
+              libelle="Version"
+              valeur={String(deck.version)}
+              choix={versions.map(
+                (v) =>
+                  [
+                    String(v),
+                    v === deck.derniereVersion ? `${String(v)} (dernière)` : String(v),
+                  ] as const,
+              )}
+              modifier={(version) => {
+                regler({ version: Number(version) });
+              }}
+            />
+          </div>
+          <div className="actions">
+            <button
+              type="button"
+              className="principal"
+              // L'écran s'ouvre pour présenter : Entrée lance aussitôt.
+              autoFocus
+              onClick={() => {
+                diffuser(courante);
+              }}
+            >
+              Présenter en plein écran
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.open(
+                  lienVers({
+                    ecran: 'presentateur',
+                    id,
+                    reglages: { ...reglages, version: deck.version },
+                  }),
+                  'slideshow-presentateur',
+                  'popup',
+                );
+              }}
+            >
+              Ouvrir la vue présentateur
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.print();
+              }}
+            >
+              Exporter en PDF
+            </button>
+          </div>
         </div>
         <ol className="apercu" aria-label="Aperçu des diapositives">
           {deck.pages.map((page, numero) => (
@@ -201,7 +221,7 @@ export const Presentation = ({
                   diffuser(numero);
                 }}
               >
-                <DiapositiveAffichee page={page} pied={pied(numero)} />
+                <DiapositiveAffichee page={page} pied={pied(numero)} apparence={apparence} />
               </button>
             </li>
           ))}
@@ -210,7 +230,12 @@ export const Presentation = ({
 
       <div className="scene" hidden={!enDiffusion} aria-label="Diffusion" role="region">
         {deck.pages.slice(courante, courante + 1).map((page) => (
-          <DiapositiveAffichee key={courante} page={page} pied={pied(courante)} />
+          <DiapositiveAffichee
+            key={courante}
+            page={page}
+            pied={pied(courante)}
+            apparence={apparence}
+          />
         ))}
         <p className="compteur" role="status">
           {courante + 1} / {nombre}
@@ -220,7 +245,7 @@ export const Presentation = ({
       {/* Le PDF : toutes les diapositives, une par page imprimée (voir @media print). */}
       <div className="impression" aria-hidden="true">
         {deck.pages.map((page, numero) => (
-          <DiapositiveAffichee key={numero} page={page} pied={pied(numero)} />
+          <DiapositiveAffichee key={numero} page={page} pied={pied(numero)} apparence={apparence} />
         ))}
       </div>
     </main>

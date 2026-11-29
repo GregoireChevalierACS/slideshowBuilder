@@ -64,11 +64,27 @@ export const retirerLeProcessus = (
   processus: saisie.processus.filter((_, i) => i !== position),
 });
 
-/** Les outils déjà cités (une fois chacun, par nom), pour la complétion pendant l'entretien. */
-export const outilsCites = (saisie: SaisieDeDiagnostic): SaisieDOutil[] => {
+/** Un emplacement d'outil : la source ou la cible d'un processus. */
+export interface EmplacementDOutil {
+  readonly position: number;
+  readonly extremite: 'source' | 'cible';
+}
+
+/**
+ * Les outils déjà cités (une fois chacun, par nom), pour les reprendre pendant l'entretien. Le champ
+ * en cours de saisie est exclu : ce qu'on y tape ne se propose pas à lui-même.
+ */
+export const outilsCites = (
+  saisie: SaisieDeDiagnostic,
+  sauf?: EmplacementDOutil,
+): SaisieDOutil[] => {
   const vus = new Set<string>();
   return saisie.processus
-    .flatMap((p) => [p.profil.source, p.profil.cible])
+    .flatMap((p, position) =>
+      (['source', 'cible'] as const)
+        .filter((extremite) => sauf?.position !== position || sauf.extremite !== extremite)
+        .map((extremite) => p.profil[extremite]),
+    )
     .filter((outil) => {
       const nom = cle(outil.nom);
       if (nom === '' || vus.has(nom)) return false;

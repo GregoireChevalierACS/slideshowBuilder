@@ -18,7 +18,7 @@ import {
   retirerLeProcessus,
 } from '../entretien/saisieDeTravail.js';
 import { useEntretien } from '../entretien/useEntretien.js';
-import { lienVers } from '../navigation.js';
+import { lienVers, naviguer, type Route } from '../navigation.js';
 import { useRaccourci } from '../raccourcis/ContexteDesRaccourcis.js';
 
 /** L'écran de l'entretien : les processus, le formulaire du processus choisi, les chiffres en direct. */
@@ -32,7 +32,7 @@ export const Entretien = ({
   /** Délai de la sauvegarde automatique après la dernière frappe (raccourci dans les tests). */
   readonly delai?: number;
 }) => {
-  const { chargement, saisie, sauvegarde, modifier, recharger } = useEntretien(
+  const { chargement, saisie, sauvegarde, modifier, recharger, toutEnregistrer } = useEntretien(
     client,
     id,
     delai === undefined ? {} : { delai },
@@ -64,7 +64,9 @@ export const Entretien = ({
   if (chargement.etat === 'erreur') {
     return (
       <main className="entretien">
-        <a href={lienVers({ ecran: 'accueil' })}>← Diagnostics</a>
+        <a className="lien-retour" href={lienVers({ ecran: 'accueil' })}>
+          ← Diagnostics
+        </a>
         <p role="alert">{chargement.message}</p>
       </main>
     );
@@ -73,32 +75,45 @@ export const Entretien = ({
 
   const erreur = sauvegarde.etat === 'a-completer' ? sauvegarde.erreur : undefined;
   const choisi = typeof selection === 'number' ? saisie.processus[selection] : undefined;
+  const presentation: Route = {
+    ecran: 'presentation',
+    id,
+    reglages: { public: 'dirigeant', duree: 'complete', theme: 'atlas' },
+  };
 
   return (
     <main className="entretien">
       <header className="entete-de-l-entretien">
-        <a href={lienVers({ ecran: 'accueil' })}>← Diagnostics</a>
+        <a className="lien-retour" href={lienVers({ ecran: 'accueil' })}>
+          ← Diagnostics
+        </a>
         <h1>{saisie.prospect.nom}</h1>
-        <a
-          className="bouton-presenter"
-          href={lienVers({
-            ecran: 'presentation',
-            id,
-            reglages: { public: 'dirigeant', duree: 'complete' },
-          })}
-        >
-          Présenter ▸
-        </a>
-        {/* L'historique enregistré : une frappe pas encore sauvegardée n'y figure pas. */}
-        <a href={urlDeLExport(id)} download>
-          Exporter
-        </a>
         <IndicateurDeSauvegarde
           sauvegarde={sauvegarde}
           recharger={() => {
             void recharger();
           }}
         />
+        {/* L'historique enregistré : une frappe pas encore sauvegardée n'y figure pas. */}
+        <a className="bouton" href={urlDeLExport(id)} download>
+          Exporter
+        </a>
+        <a
+          className="bouton principal"
+          href={lienVers(presentation)}
+          onClick={(evenement) => {
+            // Ouverture dans un autre onglet : le navigateur s'en charge.
+            if (evenement.ctrlKey || evenement.metaKey || evenement.shiftKey) return;
+            // Le deck présente la dernière version enregistrée : la dernière frappe doit en être.
+            // Si elle ne peut pas l'être, on reste ici, où l'indicateur dit pourquoi.
+            evenement.preventDefault();
+            void toutEnregistrer().then((enregistre) => {
+              if (enregistre) naviguer(presentation);
+            });
+          }}
+        >
+          Présenter ▸
+        </a>
       </header>
 
       <div className="colonnes">

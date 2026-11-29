@@ -48,7 +48,8 @@ export const Presentateur = ({
       const { courante: actuelle, nombre: total } = position.current;
       const vers =
         evenement.key === 'ArrowRight' || evenement.key === ' ' || evenement.key === 'PageDown'
-          ? Math.min(actuelle + 1, total - 1)
+          ? // Deck pas encore chargé (total nul) : on reste sur la première page.
+            Math.max(0, Math.min(actuelle + 1, total - 1))
           : evenement.key === 'ArrowLeft' || evenement.key === 'PageUp'
             ? Math.max(actuelle - 1, 0)
             : undefined;
@@ -89,6 +90,7 @@ export const Presentateur = ({
   ];
   const notes = actuelle.flatMap((page) => page.diapositive.notes);
   const pied = (numero: number) => ({ prospect: deck.prospect, numero: numero + 1, total: nombre });
+  const apparence = { theme: reglages.theme, couleurDuProspect: deck.couleurDuProspect };
 
   return (
     <main className="presentateur">
@@ -113,7 +115,12 @@ export const Presentateur = ({
         <section aria-label="Diapositive affichée" className="vue-courante">
           <h2 className="intitule">Maintenant</h2>
           {actuelle.map((page) => (
-            <DiapositiveAffichee key={courante} page={page} pied={pied(courante)} />
+            <DiapositiveAffichee
+              key={courante}
+              page={page}
+              pied={pied(courante)}
+              apparence={apparence}
+            />
           ))}
         </section>
         <section aria-label="Diapositive suivante" className="vue-suivante">
@@ -122,7 +129,12 @@ export const Presentateur = ({
             <p>Fin de la présentation.</p>
           ) : (
             suivante.map((page) => (
-              <DiapositiveAffichee key={courante + 1} page={page} pied={pied(courante + 1)} />
+              <DiapositiveAffichee
+                key={courante + 1}
+                page={page}
+                pied={pied(courante + 1)}
+                apparence={apparence}
+              />
             ))
           )}
         </section>

@@ -1,9 +1,17 @@
-import type { AlerteDeCoherence } from '../gains/estimerGains.js';
-import type { Diagnostic } from '../diagnostic/Diagnostic.js';
+import type { AlerteDeCoherence, GainDUnProcessus } from '../gains/estimerGains.js';
+import { Montant } from '../gains/Montant.js';
+import type { Diagnostic, ProcessusDuDiagnostic } from '../diagnostic/Diagnostic.js';
+import { calculerLaRentabilite } from '../solution/calculerLaRentabilite.js';
+import type { SolutionProposee } from '../conception/concevoirSolution.js';
 import type { Couleur } from '../theme/Couleur.js';
 import { apparier } from './apparier.js';
-import type { Diapositive, ParametresDuDeck } from './Diapositive.js';
-import { ordonnerLesChantiers } from './ordonnerLesChantiers.js';
+import type {
+  Diapositive,
+  EtapeDeLaFeuilleDeRoute,
+  ParametresDuDeck,
+  RepereDeProcessus,
+} from './Diapositive.js';
+import { ordonnerLesChantiers, type Chantier } from './ordonnerLesChantiers.js';
 
 interface Section {
   readonly inclure: (parametres: ParametresDuDeck) => boolean;
@@ -42,23 +50,70 @@ const noteDeTravailRattrape = (processus: string): string =>
 export const NOTE_DU_COUT_PAR_HEURE =
   'Coût par heure récupérée = (mise en place + matériel + 36 mois de frais) ÷ heures gagnées sur 3 ans. La fourchette va des frais bas avec le gain haut aux frais hauts avec le gain bas. Seules les tâches faites aujourd’hui comptent dans les heures gagnées.';
 
+/** Les gains de la courbe ne sont pas de la trésorerie : le présentateur doit pouvoir le dire. */
+export const NOTE_DE_LA_RENTABILITE =
+  'Gains cumulés = valeur du temps libéré (heures gagnées × coût horaire chargé), en estimation prudente, comptée en entier dès la mise en service : ce n’est pas une économie de trésorerie. Coût cumulé = mise en place + matériel + frais mensuels hauts × nombre de mois. Remboursé quand les deux se croisent : (mise en place + matériel) ÷ (gain prudent d’un mois − frais mensuels hauts).';
+
+/** La conception propose des taux par niveau ; ceux du calcul ont pu être corrigés en entretien. */
+const noteDesTaux = (
+  solution: SolutionProposee,
+  processus: ProcessusDuDiagnostic['processus'],
+): string[] => {
+  const { bas, haut } = solution.tauxSuggeres;
+  return bas.valeur === processus.tauxBas.valeur && haut.valeur === processus.tauxHaut.valeur
+    ? []
+    : [
+        `La conception suggérait ${String(bas.valeur)} à ${String(haut.valeur)} % pour ce niveau d’automatisation ; les taux retenus pendant l’entretien sont ${String(processus.tauxBas.valeur)} à ${String(processus.tauxHaut.valeur)} %.`,
+      ];
+};
+
+/** Un processus du diagnostic, avec son numéro, son chiffrage et sa solution. */
+interface ProcessusNumerote extends RepereDeProcessus {
+  readonly releve: ProcessusDuDiagnostic;
+  readonly gain: GainDUnProcessus;
+  readonly solution: SolutionProposee;
+}
+
 /**
- * Gains et solutions sont produits dans l'ordre des processus du diagnostic, les tâches faites et
- * les tâches abandonnées chacune de leur côté : on les apparie dans le même partage.
+ * Numérote les processus dans l'ordre du diagnostic, et rattache à chacun son chiffrage et sa
+ * solution. Gains et solutions sont produits dans l'ordre des processus, les tâches faites et les
+ * tâches abandonnées chacune de leur côté : on les apparie dans le même partage, sans recherche par
+ * nom. Rendus dans l'ordre des chantiers à ordonner : tâches faites, puis abandonnées.
  */
-const chantiersDuDiagnostic = ({ processus, architecture, estimation }: Diagnostic) => {
-  const solutions = apparier(processus, architecture.solutions);
+const numeroter = ({ processus, estimation, architecture }: Diagnostic): ProcessusNumerote[] => {
+  const avecSolution = apparier(
+    processus.map((releve, i) => ({ numero: i + 1, nom: releve.processus.nom, releve })),
+    architecture.solutions,
+  );
   const de = (abandonne: boolean) =>
-    solutions.filter(([{ processus: p }]) => p.abandonne === abandonne).map(([, s]) => s);
+    avecSolution.filter(([{ releve }]) => releve.processus.abandonne === abandonne);
   return [
-    ...apparier(estimation.parProcessus, de(false)),
-    ...apparier(estimation.travailRattrape.parProcessus, de(true)),
-  ].map(([gain, { nom, solution }]) => ({
+    ...apparier(de(false), estimation.parProcessus),
+    ...apparier(de(true), estimation.travailRattrape.parProcessus),
+  ].map(([[{ numero, nom, releve }, { solution }], gain]) => ({
+    numero,
     nom,
-    niveau: solution.niveau,
-    valeurGagneeParAn: gain.valeurGagneeParAn,
+    releve,
+    gain,
+    solution,
   }));
 };
+
+const repere = ({ numero, nom }: RepereDeProcessus): RepereDeProcessus => ({ numero, nom });
+
+const somme = (montants: readonly Montant[]): number =>
+  montants.reduce((total, m) => total + m.enCentimes, 0);
+
+/** Chaque chantier, avec ce que les précédents rapportent déjà (valeurs hautes). */
+const enEtapes = (chantiers: readonly Chantier[]): EtapeDeLaFeuilleDeRoute[] =>
+  chantiers.map((chantier, i) => ({
+    ...chantier,
+    cumulAvantParAn: Montant.arrondi(
+      somme(chantiers.slice(0, i).map((c) => c.valeurGagneeParAn.haut)),
+    ),
+  }));
+
+const POURCENT = 100;
 
 /**
  * Construit la liste des diapositives d'un diagnostic, selon le public et la durée visés.
@@ -73,6 +128,26 @@ export const construireDeck = (
   const sansNotes = { notes: [] } as const;
   const couleur = couleurDuTitre(diagnostic.theme.couleur);
 
+  const numerotes = numeroter(diagnostic);
+  const parNumero = [...numerotes].sort((a, b) => a.numero - b.numero);
+  const faits = numerotes.filter((p) => !p.releve.processus.abandonne);
+  const abandonnes = numerotes.filter((p) => p.releve.processus.abandonne);
+  const repartition = faits.map((p) => ({
+    ...repere(p),
+    tempsActuelParAn: p.gain.tempsActuelParAn,
+  }));
+  // Toutes les tâches sont des chantiers : une tâche abandonnée vaut ce qu'elle rattrape.
+  const chantiers = ordonnerLesChantiers(
+    numerotes.map((p) => ({
+      numero: p.numero,
+      nom: p.nom,
+      abandonne: p.releve.processus.abandonne,
+      niveau: p.solution.niveau,
+      valeurGagneeParAn: p.gain.valeurGagneeParAn,
+    })),
+  );
+  const potentiel = somme(chantiers.map((c) => c.valeurGagneeParAn.haut));
+
   const sections: readonly Section[] = [
     {
       inclure: toujours,
@@ -85,6 +160,8 @@ export const construireDeck = (
           version: diagnostic.version,
           couleur: couleur.hex,
           logo: diagnostic.theme.logo?.urlDeDonnees,
+          potentielParAn: total.valeurGagneeParAn.haut,
+          repartition,
           // Le présentateur voit les alertes avant de commencer, le client jamais.
           notes: [
             ...estimation.alertes.map((alerte) =>
@@ -103,7 +180,10 @@ export const construireDeck = (
           secteur: prospect.secteur,
           effectifTotal: prospect.effectifTotal?.personnes,
           outils: architecture.outils,
-          processus: diagnostic.processus.map(({ processus }) => processus.nom),
+          processus: parNumero.map((p) => ({
+            ...repere(p),
+            abandonne: p.releve.processus.abandonne,
+          })),
           ...sansNotes,
         },
       ],
@@ -118,6 +198,8 @@ export const construireDeck = (
           equivalentsTempsPleinActuels: total.equivalentsTempsPleinActuels,
           // Les tâches abandonnées ne coûtent rien aujourd'hui : elles ne comptent pas ici.
           nombreDeProcessus: estimation.parProcessus.length,
+          repartition,
+          heuresAnnuellesTempsPlein: hypotheses.heuresAnnuellesTempsPlein,
           ...sansNotes,
         },
       ],
@@ -125,7 +207,12 @@ export const construireDeck = (
     {
       inclure: versionComplete,
       diapositives: () => [
-        { kind: 'TableauDesProcessus', lignes: estimation.parProcessus, total, ...sansNotes },
+        {
+          kind: 'TableauDesProcessus',
+          lignes: faits.map((p) => ({ ...p.gain, numero: p.numero })),
+          total,
+          ...sansNotes,
+        },
       ],
     },
     {
@@ -135,8 +222,12 @@ export const construireDeck = (
           kind: 'Architecture',
           detail: parametres.public === 'dirigeant' ? 'familles' : 'briques',
           outils: architecture.outils,
-          briques: architecture.briques,
+          briques: architecture.briques.map(({ brique, processus: utilisateurs }) => ({
+            brique,
+            processus: parNumero.filter((p) => utilisateurs.includes(p.nom)).map(repere),
+          })),
           utiliseIA: architecture.utiliseIA,
+          processus: parNumero.map(repere),
           ...sansNotes,
         },
       ],
@@ -144,11 +235,18 @@ export const construireDeck = (
     {
       inclure: detailTechnique,
       diapositives: () =>
-        architecture.solutions.map(({ nom, solution }) => ({
+        parNumero.map(({ numero, nom, releve: { processus, profil }, gain, solution }) => ({
           kind: 'SolutionDUnProcessus',
           processus: nom,
+          numero,
           solution,
-          ...sansNotes,
+          source: profil.source,
+          cible: profil.cible,
+          abandonne: processus.abandonne,
+          tempsActuelParAn: gain.tempsActuelParAn,
+          taux: { bas: processus.tauxBas, haut: processus.tauxHaut },
+          tempsGagneParAn: gain.tempsGagneParAn,
+          notes: noteDesTaux(solution, processus),
         })),
     },
     {
@@ -157,46 +255,63 @@ export const construireDeck = (
         {
           kind: 'GainsAttendus',
           total,
-          parProcessus: estimation.parProcessus.map((ligne) => ({
-            processus: ligne.processus.nom,
-            valeurGagneeParAn: ligne.valeurGagneeParAn,
+          parProcessus: faits.map((p) => ({
+            numero: p.numero,
+            processus: p.nom,
+            valeurGagneeParAn: p.gain.valeurGagneeParAn,
           })),
-          travailRattrape: estimation.travailRattrape.parProcessus.map((ligne) => ({
-            processus: ligne.processus.nom,
-            tempsNecessaireParAn: ligne.tempsActuelParAn,
-            tempsRattrapeParAn: ligne.tempsGagneParAn,
+          travailRattrape: abandonnes.map((p) => ({
+            numero: p.numero,
+            processus: p.nom,
+            tempsNecessaireParAn: p.gain.tempsActuelParAn,
+            tempsRattrapeParAn: p.gain.tempsGagneParAn,
           })),
-          notes: estimation.travailRattrape.parProcessus.map((ligne) =>
-            noteDeTravailRattrape(ligne.processus.nom),
-          ),
+          notes: abandonnes.map((p) => noteDeTravailRattrape(p.nom)),
         },
       ],
     },
     {
-      // Seulement quand des options ont été saisies : sans elles, rien à comparer.
+      // Seulement quand des options ont été saisies : sans elles, rien à comparer ni à rembourser.
       inclure: toujours,
-      diapositives: () =>
-        coutDesOptions.length === 0
-          ? []
-          : [
-              {
-                kind: 'Options',
-                tempsGagneParAn: total.tempsGagneParAn,
-                options: coutDesOptions,
-                notes: [NOTE_DU_COUT_PAR_HEURE],
-              },
-            ],
+      diapositives: () => {
+        if (coutDesOptions.length === 0) return [];
+        const rentabilite = calculerLaRentabilite(diagnostic.options, total.valeurGagneeParAn);
+        return [
+          {
+            kind: 'Options',
+            tempsGagneParAn: total.tempsGagneParAn,
+            options: coutDesOptions,
+            notes: [NOTE_DU_COUT_PAR_HEURE],
+          },
+          { kind: 'Rentabilite', ...rentabilite, notes: [NOTE_DE_LA_RENTABILITE] },
+        ];
+      },
     },
     {
       inclure: toujours,
       diapositives: () => [
         {
           kind: 'FeuilleDeRoute',
-          // Toutes les tâches sont des chantiers : une tâche abandonnée vaut ce qu'elle rattrape.
-          chantiers: ordonnerLesChantiers(chantiersDuDiagnostic(diagnostic)),
+          chantiers: enEtapes(chantiers),
+          potentielParAn: Montant.arrondi(potentiel),
           ...sansNotes,
         },
       ],
+    },
+    {
+      // La conclusion : présente dès qu'il y a un chantier par lequel commencer.
+      inclure: toujours,
+      diapositives: () =>
+        chantiers.slice(0, 1).map((premier) => ({
+          kind: 'ParOuCommencer',
+          chantier: premier,
+          partDuPotentiel:
+            potentiel === 0
+              ? 0
+              : Math.round((POURCENT * premier.valeurGagneeParAn.haut.enCentimes) / potentiel),
+          nombreDeChantiers: chantiers.length,
+          ...sansNotes,
+        })),
     },
     {
       inclure: versionComplete,
@@ -204,10 +319,7 @@ export const construireDeck = (
         {
           kind: 'Hypotheses',
           hypotheses,
-          coutsHoraires: diagnostic.processus.map(({ processus }) => ({
-            processus: processus.nom,
-            coutHoraire: processus.coutHoraire,
-          })),
+          processus: parNumero.map((p) => ({ numero: p.numero, processus: p.releve.processus })),
           ...sansNotes,
         },
       ],

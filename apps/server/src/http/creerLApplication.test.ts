@@ -420,6 +420,61 @@ describe('API HTTP', () => {
       },
     );
 
+    it.each(['cross-site', 'same-site'])(
+      'refuse une écriture forgée par une autre page (Sec-Fetch-Site « %s ») : 403',
+      async (site) => {
+        const reponse = await uneApplication().inject({
+          method: 'POST',
+          url: '/api/diagnostics',
+          headers: { 'sec-fetch-site': site },
+          payload: { nom: 'Négoce Durand' },
+        });
+
+        expect(reponse.statusCode).toBe(403);
+        expect(reponse.headers['content-type']).toBe(PROBLEME);
+        expect(corps(reponse)).toMatchObject({ type: '/problemes/origine-refusee' });
+      },
+    );
+
+    it.each(['same-origin', 'none'])(
+      'accepte une écriture de l’interface elle-même (Sec-Fetch-Site « %s »)',
+      async (site) => {
+        const reponse = await uneApplication().inject({
+          method: 'POST',
+          url: '/api/diagnostics',
+          headers: { 'sec-fetch-site': site },
+          payload: { nom: 'Négoce Durand' },
+        });
+
+        expect(reponse.statusCode).toBe(201);
+      },
+    );
+
+    it('laisse une autre page déclencher une lecture, dont elle ne peut lire la réponse', async () => {
+      const reponse = await uneApplication().inject({
+        method: 'GET',
+        url: '/api/diagnostics',
+        headers: { 'sec-fetch-site': 'cross-site' },
+      });
+
+      expect(reponse.statusCode).toBe(200);
+    });
+
+    it('refuse un corps trop lourd : 413, et non « illisible »', async () => {
+      const reponse = await uneApplication().inject({
+        method: 'POST',
+        url: '/api/diagnostics',
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify({ nom: 'x'.repeat(2 * 1024 * 1024) }),
+      });
+
+      expect(reponse.statusCode).toBe(413);
+      expect(corps(reponse)).toMatchObject({
+        type: '/problemes/corps-trop-lourd',
+        status: 413,
+      });
+    });
+
     it('répond 404 en Problem Details pour une route inconnue', async () => {
       const reponse = await uneApplication().inject({ method: 'GET', url: '/api/inconnue' });
 
@@ -552,13 +607,43 @@ describe('export et import', () => {
     expect((await importer(uneApplication(), contenu)).statusCode).toBe(200);
   });
 
+  it('n’écrit qu’une fois le logo d’un long entretien : l’export reste léger et se réimporte', async () => {
+    const source = uneApplication();
+    await ouvrir(source);
+    // Un logo au plus lourd, et une version par pause de frappe pendant tout un entretien.
+    const logo = `data:image/png;base64,${'A'.repeat(199_000)}`;
+    for (let versionAttendue = 1; versionAttendue <= 300; versionAttendue += 1) {
+      const revision = await source.inject({
+        method: 'PUT',
+        url: '/api/diagnostics/diagnostic-1',
+        payload: {
+          ...uneSaisieDeDiagnostic({
+            prospect: { nom: `Négoce Durand ${String(versionAttendue)}` },
+            theme: { logo },
+          }),
+          dateDEntretien: undefined,
+          versionAttendue,
+        },
+      });
+      expect(revision.statusCode).toBe(200);
+    }
+
+    const { reponse, contenu } = await exporter(source, '/api/diagnostics/diagnostic-1/export');
+
+    // Recopié dans chaque version, le logo pèserait à lui seul 60 Mo.
+    expect(reponse.body.length).toBeLessThan(1024 * 1024);
+    expect(Object.values(contenu.logos ?? {})).toStrictEqual([logo]);
+    const importe = await importer(uneApplication(), reponse.body);
+    expect(corps(importe)).toMatchObject([{ statut: 'importe', versionsAjoutees: 301 }]);
+  });
+
   it('refuse un fichier qui n’est pas du JSON : 400', async () => {
     expect((await importer(uneApplication(), '{ pas du json')).statusCode).toBe(400);
   });
 
   it.each([
     ['un autre JSON', { nom: 'x' }, 'n’est pas un export'],
-    ['un format plus récent', { ...unExportVide(), versionDuFormat: 6 }, 'version plus récente'],
+    ['un format plus récent', { ...unExportVide(), versionDuFormat: 7 }, 'version plus récente'],
     [
       'une structure modifiée',
       { ...unExportVide(), diagnostics: [{ id: 'a' }] },

@@ -85,7 +85,9 @@ const FormulaireDOuverture = ({
           }}
         />
       </label>
-      <button type="submit">Ouvrir le diagnostic</button>
+      <button type="submit" className="principal">
+        Ouvrir le diagnostic
+      </button>
       {refus !== undefined && <p role="alert">{refus}</p>}
     </form>
   );
@@ -150,15 +152,19 @@ export const Accueil = ({
 
       {liste.etat === 'erreur' && <p role="alert">{liste.message}</p>}
       {liste.etat === 'chargee' && liste.diagnostics.length === 0 && (
-        <p>Aucun diagnostic pour l’instant : ouvrez le premier pendant votre prochain entretien.</p>
+        <p className="etat-vide">
+          Aucun diagnostic pour l’instant : ouvrez le premier pendant votre prochain entretien.
+        </p>
       )}
       {liste.etat === 'chargee' && liste.diagnostics.length > 0 && (
         <ul className="liste-des-diagnostics">
           {liste.diagnostics.map((d) => (
             <li key={d.id}>
               <a href={lienVers({ ecran: 'entretien', id: d.id })}>
-                <strong>{d.prospect}</strong> — {enToutesLettres(d.dateDEntretien)} · version{' '}
-                {d.derniereVersion}
+                <strong>{d.prospect}</strong>{' '}
+                <span className="meta">
+                  {enToutesLettres(d.dateDEntretien)} · version {d.derniereVersion}
+                </span>
               </a>
             </li>
           ))}

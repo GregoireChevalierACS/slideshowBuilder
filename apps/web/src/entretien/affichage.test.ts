@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  enDecimal,
+  enDureeCourte,
+  enEntier,
   enEtp,
   enEuros,
   enEurosAuCentime,
@@ -39,6 +42,23 @@ describe('affichage', () => {
     [125, '1,25 ETP'],
   ])('%s centièmes d’ETP s’affichent « %s »', (centiemes, attendu) => {
     expect(enEtp(centiemes)).toBe(attendu);
+  });
+
+  it('sépare les milliers d’un entier, et garde une décimale au plus', () => {
+    expect(lisible(enEntier(1_607))).toBe('1 607');
+    expect(enDecimal(1.5)).toBe('1,5');
+    expect(enDecimal(20)).toBe('20');
+  });
+
+  it.each([
+    [45, '45 s'],
+    [240, '4 min'],
+    [270, '4 min 30 s'],
+    [7_200, '2 h'],
+    [5_400, '1 h 30'],
+    [3_900, '1 h 05'],
+  ])('une exécution de %i s dure « %s »', (secondes, attendu) => {
+    expect(enDureeCourte(secondes)).toBe(attendu);
   });
 
   it('écrit une fourchette, ou une seule valeur quand les bornes sont égales', () => {

@@ -12,6 +12,8 @@ export type EtatDuDeck =
   | {
       readonly etat: 'pret';
       readonly prospect: string;
+      /** La couleur du prospect, lisible sur fond blanc : elle habille le thème Marque. */
+      readonly couleurDuProspect: string | undefined;
       readonly pages: readonly Page[];
       /** La version présentée. */
       readonly version: number;
@@ -51,6 +53,7 @@ export const useDeck = (
       return {
         etat: 'pret',
         prospect: diagnostic.value.prospect.nom,
+        couleurDuProspect: diagnostic.value.theme.couleur?.lisibleSurBlanc().hex,
         pages: pagesDuDeck(construireDeck(diagnostic.value, { public: publicVise, duree })),
         version: demandee.value.version,
         derniereVersion: derniere.value.version,

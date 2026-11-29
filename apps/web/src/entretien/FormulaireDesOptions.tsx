@@ -89,7 +89,7 @@ const FormulaireDUneOption = ({
         }}
       />
       {cout !== undefined && <Chiffrage cout={cout} />}
-      <button type="button" onClick={retirer}>
+      <button type="button" className="petit danger" onClick={retirer}>
         Retirer cette option
       </button>
     </Section>

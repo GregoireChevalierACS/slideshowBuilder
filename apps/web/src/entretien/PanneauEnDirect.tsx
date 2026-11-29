@@ -46,7 +46,7 @@ const PanneauDuProcessus = ({
             {enEuros(total.valeurActuelleParAn.enCentimes)} et{' '}
             {enEtp(total.equivalentsTempsPleinActuels)}.
           </p>
-          <p>
+          <p className="gain">
             Gain :{' '}
             <strong>
               {fourchette(
@@ -61,7 +61,9 @@ const PanneauDuProcessus = ({
       )}
       {/* Un seul processus : une seule solution. */}
       {architecture.solutions.map(({ nom, solution }) => (
-        <p key={nom}>Niveau : {LIBELLES_DES_NIVEAUX[solution.niveau]}</p>
+        <p key={nom} className="niveau-du-processus">
+          Niveau : {LIBELLES_DES_NIVEAUX[solution.niveau]}
+        </p>
       ))}
       <ul className="briques">
         {architecture.briques.map(({ brique }) => (
@@ -100,14 +102,17 @@ export const PanneauEnDirect = ({
       {ensemble.ok && saisie.processus.length > 0 && (
         <section aria-label="Tout le diagnostic">
           <h3>Total ({saisie.processus.length} processus)</h3>
-          <p>
+          <p className="gain en-ligne">
             Gain :{' '}
-            {fourchette(
-              ensemble.value.estimation.total.valeurGagneeParAn.bas.enCentimes,
-              ensemble.value.estimation.total.valeurGagneeParAn.haut.enCentimes,
-              enEuros,
-            )}{' '}
-            par an, soit{' '}
+            <strong>
+              {fourchette(
+                ensemble.value.estimation.total.valeurGagneeParAn.bas.enCentimes,
+                ensemble.value.estimation.total.valeurGagneeParAn.haut.enCentimes,
+                enEuros,
+              )}{' '}
+              par an
+            </strong>
+            , soit{' '}
             {fourchette(
               ensemble.value.estimation.total.equivalentsTempsPleinLiberes.bas,
               ensemble.value.estimation.total.equivalentsTempsPleinLiberes.haut,

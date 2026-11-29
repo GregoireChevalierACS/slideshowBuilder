@@ -121,6 +121,25 @@ describe('saisie de travail', () => {
 
       expect(outilsCites(saisie)).toStrictEqual([outil('Outlook', 'email'), outil('Pennylane')]);
     });
+
+    it('exclut le champ en cours de saisie, mais pas le même outil cité ailleurs', () => {
+      const saisie = uneSaisieDeDiagnostic({
+        processus: [
+          avecProfil(uneSaisieDeProcessus(), {
+            source: outil('Outlook'),
+            cible: outil('Pennylane'),
+          }),
+          avecProfil(uneSaisieDeProcessus(), { source: outil('Pen'), cible: outil('Outlook') }),
+        ],
+      });
+
+      expect(
+        outilsCites(saisie, { position: 1, extremite: 'source' }).map((o) => o.nom),
+      ).toStrictEqual(['Outlook', 'Pennylane']);
+      expect(
+        outilsCites(saisie, { position: 0, extremite: 'cible' }).map((o) => o.nom),
+      ).toStrictEqual(['Outlook', 'Pen']);
+    });
   });
 
   describe('reconcilierLesTaux', () => {

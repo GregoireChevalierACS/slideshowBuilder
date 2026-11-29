@@ -21,6 +21,7 @@ export const ListeDesProcessus = ({
   const { raccourcis } = useRaccourcis();
   return (
     <nav className="liste-des-processus" aria-label="Processus">
+      <p className="titre-de-groupe">Processus</p>
       <ul>
         {noms.map((nom, position) => (
           <li key={position}>
@@ -31,14 +32,21 @@ export const ListeDesProcessus = ({
                 choisir(position);
               }}
             >
+              <span
+                className="couleur-du-processus"
+                aria-hidden="true"
+                // Huit couleurs au plus : les suivants restent gris, une couleur ne se recycle pas.
+                data-couleur={position < 8 ? position + 1 : undefined}
+              />
               {nom}
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" onClick={ajouter}>
-        + Nouveau processus <kbd>{libelle(raccourcis.nouveauProcessus)}</kbd>
+      <button type="button" className="ajout" onClick={ajouter}>
+        Nouveau processus <kbd>{libelle(raccourcis.nouveauProcessus)}</kbd>
       </button>
+      <p className="titre-de-groupe">Diagnostic</p>
       <button
         type="button"
         aria-current={selection === 'hypotheses'}
@@ -134,18 +142,30 @@ export const IndicateurDeSauvegarde = ({
 }) => {
   switch (sauvegarde.etat) {
     case 'enregistre':
-      return <p role="status">Enregistré · version {sauvegarde.version}</p>;
+      return (
+        <p role="status" className="indicateur">
+          Enregistré · version {sauvegarde.version}
+        </p>
+      );
     case 'en-attente':
     case 'enregistrement':
-      return <p role="status">Enregistrement…</p>;
+      return (
+        <p role="status" className="indicateur">
+          Enregistrement…
+        </p>
+      );
     case 'a-completer':
       return (
-        <p role="status">
+        <p role="status" className="indicateur attention">
           Non enregistré : {messageDuChamp(sauvegarde.erreur, sauvegarde.erreur.champ)}
         </p>
       );
     case 'echec':
-      return <p role="alert">Non enregistré : {sauvegarde.message}</p>;
+      return (
+        <p role="alert" className="indicateur">
+          Non enregistré : {sauvegarde.message}
+        </p>
+      );
     case 'conflit':
       return (
         <div role="alert" className="bandeau-de-conflit">

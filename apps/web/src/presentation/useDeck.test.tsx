@@ -37,11 +37,12 @@ describe('useDeck', () => {
   it('construit le deck de la dernière version', async () => {
     const client = unClient();
 
-    const deck = await charger(client, { public: 'dirigeant', duree: 'courte' });
+    const deck = await charger(client, { public: 'dirigeant', duree: 'courte', theme: 'atlas' });
 
     expect(deck).toMatchObject({
       etat: 'pret',
       prospect: 'Négoce Durand',
+      couleurDuProspect: undefined,
       version: 2,
       derniereVersion: 2,
     });
@@ -51,12 +52,18 @@ describe('useDeck', () => {
       'Architecture',
       'GainsAttendus',
       'FeuilleDeRoute',
+      'ParOuCommencer',
     ]);
     expect(client.consulterUnDiagnostic).toHaveBeenCalledTimes(1);
   });
 
   it('construit le deck d’une version précédente, et connaît la dernière', async () => {
-    const deck = await charger(unClient(), { public: 'technique', duree: 'complete', version: 1 });
+    const deck = await charger(unClient(), {
+      public: 'technique',
+      duree: 'complete',
+      theme: 'atlas',
+      version: 1,
+    });
 
     expect(deck).toMatchObject({
       etat: 'pret',
@@ -72,6 +79,7 @@ describe('useDeck', () => {
       {
         public: 'dirigeant',
         duree: 'courte',
+        theme: 'atlas',
       },
     );
 
@@ -97,7 +105,12 @@ describe('useDeck', () => {
     );
 
     expect(
-      await charger(unClient(consulter), { public: 'dirigeant', duree: 'courte', version: 9 }),
+      await charger(unClient(consulter), {
+        public: 'dirigeant',
+        duree: 'courte',
+        theme: 'atlas',
+        version: 9,
+      }),
     ).toStrictEqual({
       etat: 'erreur',
       message: 'Pas de version 9.',
@@ -115,6 +128,7 @@ describe('useDeck', () => {
         {
           public: 'dirigeant',
           duree: 'courte',
+          theme: 'atlas',
         },
       ),
     ).toStrictEqual({
@@ -129,11 +143,11 @@ describe('useDeck', () => {
     const { result, rerender } = renderHook(
       (reglages: ReglagesDePresentation) => useDeck(client, 'd', reglages),
       {
-        initialProps: { public: 'dirigeant', duree: 'courte' },
+        initialProps: { public: 'dirigeant', duree: 'courte', theme: 'atlas' },
       },
     );
 
-    rerender({ public: 'technique', duree: 'complete' });
+    rerender({ public: 'technique', duree: 'complete', theme: 'atlas' });
 
     await waitFor(() => {
       expect(result.current.etat === 'pret' && result.current.pages.length).toBeGreaterThan(5);

@@ -39,7 +39,8 @@ test('un entretien type se saisit entièrement au clavier', async ({ page }) => 
   await choisir(page, 'Comptab');
   await touches(page, 'Tab', 'Tab');
   await page.keyboard.type('Outlook');
-  await touches(page, 'Tab');
+  // Pennylane, déjà cité en source, est proposé sous le champ : un arrêt de tabulation de plus.
+  await touches(page, 'Tab', 'Tab');
   await choisir(page, 'Messagerie');
   await touches(page, 'Tab');
   await choisir(page, 'E-mail');
@@ -57,7 +58,8 @@ test('un entretien type se saisit entièrement au clavier', async ({ page }) => 
   await page.keyboard.type('2');
   await touches(page, 'Control+Enter');
   await page.keyboard.type('Outlook');
-  await touches(page, 'Tab', 'Tab', 'Tab');
+  // Outils déjà cités, catégorie, accès : le champ suivant est l'outil cible.
+  await touches(page, 'Tab', 'Tab', 'Tab', 'Tab');
   await page.keyboard.type('Pennylane');
 
   await expect(page.getByLabel('Accès (outil source)')).toHaveValue('email');

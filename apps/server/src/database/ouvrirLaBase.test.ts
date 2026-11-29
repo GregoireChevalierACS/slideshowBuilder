@@ -30,7 +30,9 @@ describe('ouvrirLaBase', () => {
   it('retrouve les données à la réouverture', () => {
     const chemin = join(unDossierTemporaire(), 'diagnostics.sqlite');
     const premiere = ouvrirLaBase(chemin);
-    premiere.prepare("INSERT INTO diagnostic_versions VALUES ('a', 1, '{}')").run();
+    premiere
+      .prepare("INSERT INTO diagnostic_versions (id, version, saisie) VALUES ('a', 1, '{}')")
+      .run();
     premiere.close();
 
     const seconde = ouvrirLaBase(chemin);
@@ -48,6 +50,18 @@ describe('ouvrirLaBase', () => {
 
     expect({ ...db.prepare('PRAGMA journal_mode').get() }).toStrictEqual({ journal_mode: 'wal' });
     expect({ ...db.prepare('PRAGMA busy_timeout').get() }).toStrictEqual({ timeout: 5_000 });
+    db.close();
+  });
+
+  it('fait vérifier les clés étrangères : une version ne désigne jamais un logo absent', () => {
+    const db = ouvrirLaBase(join(unDossierTemporaire(), 'diagnostics.sqlite'));
+
+    expect({ ...db.prepare('PRAGMA foreign_keys').get() }).toStrictEqual({ foreign_keys: 1 });
+    expect(() => {
+      db.prepare(
+        "INSERT INTO diagnostic_versions (id, version, saisie, logo) VALUES ('a', 1, '{}', ?)",
+      ).run('0'.repeat(64));
+    }).toThrow(/FOREIGN KEY constraint failed/);
     db.close();
   });
 });

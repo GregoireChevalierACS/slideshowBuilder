@@ -3,7 +3,11 @@ import type { Fourchette } from '../gains/estimerGains.js';
 import type { Montant } from '../gains/Montant.js';
 
 export interface ChantierAOrdonner {
+  /** Le numéro du processus dans le diagnostic, le même sur toutes les diapositives. */
+  readonly numero: number;
   readonly nom: string;
+  /** Une tâche abandonnée : sa valeur est celle du travail qu'elle rattrape. */
+  readonly abandonne: boolean;
   readonly niveau: NiveauDAutomatisation;
   readonly valeurGagneeParAn: Fourchette<Montant>;
 }

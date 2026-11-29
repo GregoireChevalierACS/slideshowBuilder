@@ -16,11 +16,13 @@ import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { z } from 'zod';
 import {
   corpsIllisible,
+  corpsTropLourd,
   diagnosticIntrouvable,
   envoyer,
   erreurInterne,
   exportIllisible,
   hoteRefuse,
+  origineRefusee,
   requeteInvalide,
   routeInconnue,
   saisieInvalide,
@@ -29,6 +31,9 @@ import {
 
 /** Contre le DNS rebinding : une page web ne peut pas viser ce serveur sous un autre nom. */
 const HOTES_AUTORISES = new Set(['127.0.0.1', 'localhost']);
+
+/** Les méthodes sans effet : une autre page peut les déclencher, mais pas en lire la réponse. */
+const LECTURES = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const parametresDeRoute = z.object({ id: z.string() });
 
@@ -57,6 +62,12 @@ export const creerLApplication = (
 
   app.addHook('onRequest', async (requete, reponse) => {
     if (!HOTES_AUTORISES.has(requete.hostname)) return envoyer(reponse, hoteRefuse());
+    // Contre les requêtes forgées par une autre page (CSRF) : une écriture ne peut venir que de
+    // l'interface elle-même. Un appel hors navigateur n'envoie pas l'en-tête et reste accepté.
+    const site = requete.headers['sec-fetch-site'];
+    if (!LECTURES.has(requete.method) && (site === 'cross-site' || site === 'same-site')) {
+      return envoyer(reponse, origineRefusee());
+    }
   });
 
   app.setNotFoundHandler((requete, reponse) =>
@@ -64,11 +75,12 @@ export const creerLApplication = (
   );
 
   app.setErrorHandler((erreur, requete, reponse) => {
-    // Erreurs de Fastify avant nos routes (JSON illisible, mauvais type de contenu) : 400.
+    // Erreurs de Fastify avant nos routes : corps trop lourd (413), sinon illisible (400).
     const { statusCode } = z
       .looseObject({ statusCode: z.number().optional() })
       .catch({})
       .parse(erreur);
+    if (statusCode === 413) return envoyer(reponse, corpsTropLourd());
     if (statusCode !== undefined && statusCode < 500) return envoyer(reponse, corpsIllisible());
     requete.log.error(erreur);
     return envoyer(reponse, erreurInterne());

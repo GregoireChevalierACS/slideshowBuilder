@@ -22,11 +22,19 @@ pnpm start            # lance l'application sur http://127.0.0.1:4321
 
 ### Présenter
 
-Pour comparer les façons d'héberger la solution, la section **Options d'hébergement** de l'entretien accepte jusqu'à trois options (au bureau, dans le cloud…) : mise en place, matériel, frais mensuels, ce qui est inclus et les limites. Le deck les compare juste après les gains, en coût sur 3 ans et en coût par heure récupérée.
+Pour comparer les façons d'héberger la solution, la section **Options d'hébergement** de l'entretien accepte jusqu'à trois options (au bureau, dans le cloud…) : mise en place, matériel, frais mensuels, ce qui est inclus et les limites. Le deck les compare juste après les gains, en coût par heure récupérée sur une même échelle, puis montre en combien de mois le temps gagné les rembourse (diapositive **Rentabilité**, en estimation prudente).
 
-La section **Thème de la présentation** met la couleur et le logo du prospect sur la page de titre. Une couleur trop claire est assombrie automatiquement pour rester lisible.
+La section **Thème de la présentation** donne la couleur et le logo du prospect. Une couleur trop claire est assombrie automatiquement pour rester lisible.
 
-Depuis l'écran d'entretien, **Présenter ▸** ouvre l'écran de lancement : choisir le public, la durée et la version, puis **Entrée** pour le plein écran (`→`, `Espace` ou `Page suivante` pour avancer, `←` pour revenir, `Échap` pour quitter). **Ouvrir la vue présentateur** affiche dans une seconde fenêtre les notes, la diapositive suivante et un chronomètre. **Exporter en PDF** ouvre l'impression du navigateur : choisir « Enregistrer en PDF » (une diapositive par page).
+Depuis l'écran d'entretien, **Présenter ▸** ouvre l'écran de lancement : choisir le public, la durée, le **thème** et la version, puis **Entrée** pour le plein écran (`→`, `Espace` ou `Page suivante` pour avancer, `←` pour revenir, `Échap` pour quitter). **Ouvrir la vue présentateur** affiche dans une seconde fenêtre les notes, la diapositive suivante et un chronomètre. **Exporter en PDF** ouvre l'impression du navigateur : choisir « Enregistrer en PDF » (une diapositive par page).
+
+Trois thèmes ([ADR 0019](docs/adr/0019-themes-du-deck-et-graphes.md)), retenus dans l'adresse et suivis par la vue présentateur et le PDF :
+
+- **Atlas** (par défaut) : fond blanc, encre marine, une couleur par processus ;
+- **Nuit** : fond marine, chiffres blancs ; à éviter si le PDF doit être imprimé ;
+- **Marque du client** : la couleur du prospect sur tout le deck, son logo sur la page de titre (sans couleur saisie, le bleu de l'application).
+
+Chaque processus garde d'une diapositive à l'autre son numéro (sa place dans l'entretien) et sa couleur ; au-delà de huit, il passe en gris. Le deck se termine par **Par où commencer**, le premier chantier de la feuille de route. En plein écran, les graphes apparaissent en moins d'une seconde ; rien ne bouge dans les miniatures, le PDF, ni si le système demande moins d'animations.
 
 ### Sauvegarder et changer de poste
 
