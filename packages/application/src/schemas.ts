@@ -156,33 +156,65 @@ export const schemaDeVersion = z.strictObject({
 export const FORMAT_D_EXPORT = 'slideshow-builder/diagnostics';
 /**
  * 2 : fréquences saisonnières et semaines de pointe. 3 : options d'hébergement. 4 : tâches
- * abandonnées. 5 : thème du prospect. Les fichiers des versions précédentes restent lisibles.
+ * abandonnées. 5 : thème du prospect. 6 : logos rangés une seule fois. Les fichiers des versions
+ * précédentes restent lisibles.
  */
-export const VERSION_DU_FORMAT_D_EXPORT = 5;
+export const VERSION_DU_FORMAT_D_EXPORT = 6;
+
+const cleDeLogo = z.string().min(1).max(100);
 
 /** Un fichier d'export : l'historique complet de chaque diagnostic, version par version. */
-export const schemaDExport = z.strictObject({
-  format: z.literal(FORMAT_D_EXPORT),
-  versionDuFormat: z.union([
-    z.literal(1),
-    z.literal(2),
-    z.literal(3),
-    z.literal(4),
-    z.literal(VERSION_DU_FORMAT_D_EXPORT),
-  ]),
-  exporteLe: z.string(),
-  diagnostics: z
-    .array(
-      z.strictObject({
-        id: z.string(),
-        versions: z
-          .array(z.strictObject({ version: entier, saisie: schemaDeSaisieDeDiagnostic }))
-          .min(1)
-          .max(10_000),
-      }),
-    )
-    .max(1_000),
-}) satisfies z.ZodType<ExportDeDiagnostics>;
+export const schemaDExport = z
+  .strictObject({
+    format: z.literal(FORMAT_D_EXPORT),
+    versionDuFormat: z.union([
+      z.literal(1),
+      z.literal(2),
+      z.literal(3),
+      z.literal(4),
+      z.literal(5),
+      z.literal(VERSION_DU_FORMAT_D_EXPORT),
+    ]),
+    exporteLe: z.string(),
+    // Même borne de sécurité qu'un logo dans la saisie ; le domaine en vérifie format et taille.
+    logos: z.record(cleDeLogo, z.string().max(300_000)).exactOptional(),
+    diagnostics: z
+      .array(
+        z.strictObject({
+          id: z.string(),
+          versions: z
+            .array(
+              z.strictObject({
+                version: entier,
+                logo: cleDeLogo.exactOptional(),
+                saisie: schemaDeSaisieDeDiagnostic,
+              }),
+            )
+            .min(1)
+            .max(10_000),
+        }),
+      )
+      .max(1_000),
+  })
+  // Chaque référence désigne un logo du fichier, et un logo n'est jamais à la fois en ligne et
+  // désigné : la version relue est sans ambiguïté.
+  .superRefine(({ logos = {}, diagnostics }, contexte) => {
+    diagnostics.forEach(({ versions }, d) => {
+      versions.forEach(({ logo, saisie }, v) => {
+        const chemin = ['diagnostics', d, 'versions', v, 'logo'];
+        if (logo === undefined) return;
+        if (!Object.hasOwn(logos, logo)) {
+          contexte.addIssue({ code: 'custom', path: chemin, message: `Logo « ${logo} » absent` });
+        } else if (saisie.theme?.logo !== undefined) {
+          contexte.addIssue({
+            code: 'custom',
+            path: chemin,
+            message: 'Logo à la fois dans la saisie et désigné',
+          });
+        }
+      });
+    });
+  }) satisfies z.ZodType<ExportDeDiagnostics>;
 
 // Réponses de l'API : le client les valide à la réception, les tests du serveur vérifient que
 // chaque réponse réelle les respecte.

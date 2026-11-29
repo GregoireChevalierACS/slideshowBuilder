@@ -39,6 +39,13 @@ export const corpsIllisible = (): Probleme => ({
   detail: 'Le corps de la requête est illisible.',
 });
 
+export const corpsTropLourd = (): Probleme => ({
+  type: '/problemes/corps-trop-lourd',
+  title: 'Corps trop lourd',
+  status: 413,
+  detail: 'Le contenu envoyé dépasse la taille acceptée par le serveur. Rien n’a été enregistré.',
+});
+
 export const saisieInvalide = ({ champ, erreur }: SaisieInvalide): Probleme => ({
   type: '/problemes/saisie-invalide',
   title: 'Saisie invalide',
@@ -101,6 +108,13 @@ export const hoteRefuse = (): Probleme => ({
   title: 'Hôte refusé',
   status: 403,
   detail: 'Ce serveur ne répond qu’aux requêtes adressées à cette machine.',
+});
+
+export const origineRefusee = (): Probleme => ({
+  type: '/problemes/origine-refusee',
+  title: 'Origine refusée',
+  status: 403,
+  detail: 'Ce serveur n’accepte d’écriture que de sa propre interface.',
 });
 
 export const routeInconnue = (methode: string, url: string): Probleme => ({

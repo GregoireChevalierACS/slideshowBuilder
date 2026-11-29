@@ -1,7 +1,7 @@
 # 0011 — Export et import des diagnostics
 
 - **Date :** 2026-10-30
-- **Statut :** acceptée
+- **Statut :** acceptée ; le format 6 range les logos à part ([ADR 0018](0018-logos-stockes-une-seule-fois.md))
 
 ## Contexte
 

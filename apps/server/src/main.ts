@@ -32,10 +32,18 @@ const app = creerLApplication(
   },
 );
 
+// La base est fermée même si l'arrêt du serveur HTTP échoue : le WAL est alors bien reversé.
 const arreter = async () => {
-  await app.close();
-  db.close();
-  process.exit(0);
+  let code = 0;
+  try {
+    await app.close();
+  } catch (erreur) {
+    console.error('Arrêt du serveur HTTP incomplet :', erreur);
+    code = 1;
+  } finally {
+    db.close();
+  }
+  process.exit(code);
 };
 process.once('SIGINT', () => void arreter());
 process.once('SIGTERM', () => void arreter());

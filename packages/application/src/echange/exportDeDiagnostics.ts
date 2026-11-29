@@ -2,6 +2,7 @@ import { err, ok, type DateLocale, type Diagnostic, type Result } from '@slidesh
 import { z } from 'zod';
 import { lireUnIdDeDiagnostic, type IdDeDiagnostic, type IdentifiantInvalide } from '../ports.js';
 import { decrireLeDiagnostic } from '../saisie/decrireLeDiagnostic.js';
+import { rattacherLeLogo, separerLeLogo } from '../saisie/logoAPart.js';
 import { lireLaSaisie, type SaisieInvalide } from '../saisie/lireLaSaisie.js';
 import { FORMAT_D_EXPORT, schemaDExport, VERSION_DU_FORMAT_D_EXPORT } from '../schemas.js';
 import type { ExportDeDiagnostics } from './FichierDExport.js';
@@ -33,18 +34,42 @@ export type ExportIllisible =
   | { readonly kind: 'HistoriqueIncomplet'; readonly id: string; readonly versionAttendue: number }
   | SaisieInvalide;
 
+/**
+ * Chaque logo n'est écrit qu'une fois, sous une clé (`logo-1`, `logo-2`…) attribuée dans l'ordre
+ * d'apparition : le même historique donne toujours le même fichier.
+ */
 export const decrireUnExport = (
   exporteLe: DateLocale,
   diagnostics: readonly HistoriqueDeDiagnostic[],
-): ExportDeDiagnostics => ({
-  format: FORMAT_D_EXPORT,
-  versionDuFormat: VERSION_DU_FORMAT_D_EXPORT,
-  exporteLe: exporteLe.iso,
-  diagnostics: diagnostics.map(({ id, historique }) => ({
+): ExportDeDiagnostics => {
+  const cles = new Map<string, string>();
+  const cleDuLogo = (urlDeDonnees: string): string => {
+    const connue = cles.get(urlDeDonnees);
+    if (connue !== undefined) return connue;
+    const cle = `logo-${String(cles.size + 1)}`;
+    cles.set(urlDeDonnees, cle);
+    return cle;
+  };
+
+  const decrits = diagnostics.map(({ id, historique }) => ({
     id,
-    versions: historique.map((d) => ({ version: d.version, saisie: decrireLeDiagnostic(d) })),
-  })),
-});
+    versions: historique.map((d) => {
+      const { saisie, logo } = separerLeLogo(decrireLeDiagnostic(d));
+      return {
+        version: d.version,
+        ...(logo === undefined ? {} : { logo: cleDuLogo(logo) }),
+        saisie,
+      };
+    }),
+  }));
+  return {
+    format: FORMAT_D_EXPORT,
+    versionDuFormat: VERSION_DU_FORMAT_D_EXPORT,
+    exporteLe: exporteLe.iso,
+    logos: Object.fromEntries([...cles].map(([urlDeDonnees, cle]) => [cle, urlDeDonnees])),
+    diagnostics: decrits,
+  };
+};
 
 const enveloppe = z.looseObject({
   format: z.literal(FORMAT_D_EXPORT),
@@ -54,11 +79,16 @@ const enveloppe = z.looseObject({
 const lireLHistorique = (
   { id, versions }: ExportDeDiagnostics['diagnostics'][number],
   position: number,
+  logos: Readonly<Record<string, string>>,
 ): Result<Diagnostic[], ExportIllisible> => {
   const historique: Diagnostic[] = [];
-  for (const [i, { version, saisie }] of versions.entries()) {
+  for (const [i, { version, logo, saisie }] of versions.entries()) {
     if (version !== i + 1) return err({ kind: 'HistoriqueIncomplet', id, versionAttendue: i + 1 });
-    const lu = lireLaSaisie(saisie, version);
+    // La structure a déjà vérifié que la clé désigne un logo du fichier.
+    const lu = lireLaSaisie(
+      rattacherLeLogo(saisie, logo === undefined ? undefined : logos[logo]),
+      version,
+    );
     if (!lu.ok) {
       return err({
         ...lu.error,
@@ -95,7 +125,7 @@ export const lireUnExport = (brut: unknown): Result<HistoriqueDeDiagnostic[], Ex
     if (diagnostics.some((d) => d.id === id.value)) {
       return err({ kind: 'DiagnosticEnDouble', id: exporte.id });
     }
-    const historique = lireLHistorique(exporte, position);
+    const historique = lireLHistorique(exporte, position, lu.data.logos ?? {});
     if (!historique.ok) return historique;
     diagnostics.push({ id: id.value, historique: historique.value });
   }
